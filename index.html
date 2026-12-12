@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c4161c">
+<meta name="robots" content="noindex">
+<title>myJournal · Il mio giorno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Stessa linea grafica del Programma Lavori (vista "Il mio giorno"): pietra chiara, nero, rosso Argelato */
+:root{color-scheme:light dark;
+--bg:light-dark(#ebe8e3,#141312);--panel:light-dark(#fff,#1f1d1b);--ink:light-dark(#1a1917,#efebe5);
+--mut:light-dark(#6a655e,#a49e95);--line:light-dark(#d6d1c9,#36322e);--red:light-dark(#c4161c,#f0555a);
+--redbg:light-dark(#fbe7e7,#3a1a1b);--amb:light-dark(#9a5a00,#f2a940);--ambbg:light-dark(#fff1da,#3a2a12);
+--ok:light-dark(#1d7139,#62c785);--okbg:light-dark(#e3f4e8,#15301f);--blu:light-dark(#1d4f91,#7fb0f0);--blubg:light-dark(#e4edf9,#172538);
+--prg:light-dark(#5b3f8c,#c3aef0);--prgbg:light-dark(#f1ecf9,#2a2238);--xf:light-dark(#e0a800,#e8c547);--xfbg:light-dark(#fff8d9,#352d10)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+.top{background:var(--red);color:#fff;padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.top b{font-size:18px}.top small{opacity:.85}.top .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
+.top button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;min-height:34px;font-size:14px}
+.band{padding:clamp(16px,2.5vw,32px) max(3vw,14px);max-width:1100px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}h2{font-size:19px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}.err{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0 0}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.dn{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:15px;min-height:42px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}.pri:hover{filter:brightness(1.08);border-color:var(--red)}
+.sm{min-height:32px;padding:2px 10px;font-size:14px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 0}label>input,label>select{margin-top:3px;color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--bg);color:var(--mut);white-space:nowrap}
+.tag.late{background:var(--red);color:#fff}.tag.hot{background:#e2571e;color:#fff}.tag.warm{background:var(--ambbg);color:var(--amb)}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.red{background:var(--redbg);color:var(--red)}.tag.prg{background:var(--prg);color:#fff}.tag.xf{background:var(--xf);color:light-dark(#3a2b00,#1f1a08)}.tag.blu{background:var(--blubg);color:var(--blu)}
+.alert{background:var(--ambbg);border-left:4px solid var(--amb);padding:8px 12px;border-radius:4px;font-size:14px;margin-bottom:12px}
+ol.stops{list-style:none;margin:0;padding:0}
+.stop{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 8px;border-bottom:1px dashed var(--line);font-size:16px;border-radius:6px}
+.stop:last-child{border-bottom:0}
+.stop .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
+.stop.fatto .n{background:var(--ok)}.stop.non_fatto .n{background:var(--red)}
+.stop.prog{background:var(--prgbg)}.stop.prog .n{outline:2px dashed var(--prg);outline-offset:2px}
+.stop.xf{background:var(--xfbg)}.stop.chz{background:var(--okbg)}
+.stop b.t{font-weight:600}.stop .d{font-size:14px;margin:2px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sent{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+/* login */
+.login{max-width:420px;margin:6vh auto 0}
+.login .card{padding:22px}
+.lock{width:52px;height:52px;border-radius:12px;background:var(--red);display:grid;place-items:center;margin-bottom:12px}
+/* pannello Dettaglio intervento */
+#pDet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none}
+#pDet.open{display:block}
+#pDet .top{position:sticky;top:0;z-index:2;background:#0d2a4a}#pDet .top b{font-size:19px}
+#pDet .top button{background:rgba(255,255,255,.14);font-size:20px;min-width:48px}
+.rq{background:var(--panel);border:1px solid var(--line);border-left:5px solid #f2a900;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.rq .h{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px;flex-wrap:wrap}.rq .o{font-size:17px;margin:6px 0}
+.rq.prog{border-left-color:var(--prg)}.rq.xf{border-left-color:var(--xf)}
+.doc{margin-top:16px;border-radius:12px}.docs2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.docs2 button{min-height:54px;border-radius:12px;background:light-dark(#eef0f3,#2a2826);border-color:transparent;font-weight:600;font-size:16px;color:light-dark(#0d2a4a,var(--ink))}
+.doc h2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.thumbs div{position:relative;aspect-ratio:1/1.41;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:0 6px;border-radius:8px}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:16px}
+.big{width:100%;min-height:52px;font-size:17px}
+#toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;z-index:4000;font-size:15px;max-width:calc(100vw - 24px);text-align:center}
+#toast[hidden]{display:none}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+</style>
+</head>
+<body>
+<div class="top"><div><b>myJournal</b> <small>Argelato · Sede Sardegna</small></div><div class="sp"><button id="btnQ" hidden></button><button id="btnAdm" hidden>Aggiorna dati</button></div></div>
+<main id="view"><section class="band"><p class="mut">Caricamento…</p></section></main>
+
+<div id="pDet" role="dialog" aria-modal="true" aria-label="Dettaglio intervento">
+  <div class="top"><button id="bDetBack" aria-label="Indietro">←</button><div><b>📝 Dettagli Intervento</b></div></div>
+  <section class="band" id="detBody"></section>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+/* ============================================================
+   myJournal – "Il mio giorno" per gli operai di Argelato Sardegna
+   - dati del programma: data.enc.json (AES-GCM 256, chiave PBKDF2-SHA256 dalla password comune)
+   - foto DUVRI / RDL: ritaglio e PDF con scan.js di PhotoSurvey, invio con il relay di PhotoSurvey
+     oggetto mail: MYJOURNAL <PV> <Utente> <N. richiesta>
+   ============================================================ */
+const MAILBOX='r.sanna@argelato.onmicrosoft.com';
+const PREFIX='MYJOURNAL';
+const RELAY_URL='https://script.google.com/macros/s/AKfycby9u-ObyxCjEwAUIHVE3zeQuEoOF7Wyaio2T46SnL2dkZjW0CHiyb7U8iyzDGMMd6v-/exec';
+const RELAY_TOKEN='ps_RHZvge1WZnZLKjpD6ZXSb59S';
+const SCAN_JS='../photosurvey/scan.js?v=5';
+const DATA_URL='data.enc.json';
+const GH={owner:'AIchnos80',repo:'myJournal',path:'data.enc.json',branch:'main'};
+const ADMINS=['Raffaello Sanna','Claudio Sanna','Gianmarco Sanna','Fabrizio Lampis']; // possono aggiornare i dati e vedere tutti gli operai
+const KDF={salt:'bXlKb3VybmFsLUFyZ2VsYXRvLVNhcmRlZ25h',iter:250000}; // salt fisso: la chiave salvata sul telefono resta valida dopo ogni aggiornamento
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pISO=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pISO(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fDL=s=>{const d=pISO(s);return GGL[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()]};
+const fDT=s=>{if(!s)return'';const[a,b]=String(s).split('T');const[y,m,d]=a.split('-');return d+'/'+m+'/'+String(y).slice(2)+(b?' '+b.slice(0,5):'')};
+const nmk=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s']/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const titleCase=n=>String(n||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function toast(t,ms=2800){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,ms)}
+
+/* ---------- cifratura (stesso schema di PhotoSurvey: PBKDF2 → AES-GCM) ---------- */
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const b64e=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(KDF.salt),iterations:KDF.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+const gz=async(u8,dir)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(dir?new CompressionStream('gzip'):new DecompressionStream('gzip'))).arrayBuffer());
+async function decryptData(env,key){let pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(env.iv)},key,b64d(env.ct)));if(env.gz)pt=await gz(pt,false);return JSON.parse(new TextDecoder().decode(pt))}
+async function encryptData(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12));const pt=await gz(new TextEncoder().encode(JSON.stringify(obj)),true);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,pt);return{v:1,app:'myJournal',salt:KDF.salt,iter:KDF.iter,gz:1,gen:obj.gen||new Date().toISOString(),iv:b64e(iv),ct:b64e(ct)}}
+
+/* ---------- stato ---------- */
+const S={env:null,data:null,key:null,user:LS.get('mj_user')||'',op:LS.get('mj_op')||'',date:today(),view:'day'};
+const isAdmin=()=>ADMINS.map(nmk).includes(nmk(S.user));
+function matchOp(name){const k=nmk(name);if(!k||!S.data)return null;const w=k.split(' ');
+  return S.data.ops.find(o=>nmk(o.nome)===k)||S.data.ops.find(o=>{const v=nmk(o.nome).split(' ');return w.length>=2&&w.every(x=>v.includes(x))})||null}
+async function loadEnv(){try{const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);S.env=await r.json();return true}catch(e){return false}}
+async function unlockStored(){const k=LS.get('mj_key');if(!k||!S.env)return false;
+  try{const key=await crypto.subtle.importKey('raw',b64d(k),{name:'AES-GCM'},true,['encrypt','decrypt']);S.data=await decryptData(S.env,key);S.key=key;return true}catch(e){S.data=null;return false}}
+
+/* ---------- utilità del giorno ---------- */
+const opN=id=>(S.data.ops.find(o=>o.id===id)||{}).nome||'—';
+const dayOf=(d,op)=>((S.data.days||{})[d]||{})[op]||null;
+const stopsOf=(d,op)=>(dayOf(d,op)?.t||[]);
+const absent=(op,d)=>(S.data.ass||[]).find(a=>a.op===op&&a.dal<=d&&(a.al||a.dal)>=d);
+function scad(s){if(!s)return{c:'',l:''};const t=new Date(String(s).length===10?s+'T23:59':s);const h=(t-new Date())/36e5;
+  if(isNaN(h))return{c:'',l:String(s)};if(h<0)return{c:'late',l:'Scaduta '+fDT(s)};if(h<24)return{c:'hot',l:'Scade '+fDT(s)};if(h<72)return{c:'warm',l:'Scade '+fDT(s)};return{c:'',l:'Scade '+fDT(s)}}
+const tag=(t,c)=>`<span class="tag ${c||''}">${esc(t)}</span>`;
+function hv(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const sede=()=>S.data.sede||{lat:39.2906,lng:9.1797};
+function kmRoute(pts){const s=sede();let t=0,c=s;for(const p of pts){t+=hv(c,p);c=p}if(pts.length)t+=hv(c,s);return t*(S.data.fatt||1.3)}
+function mapsRoute(pts){if(!pts.length)return'';const s=sede(),o=s.lat+','+s.lng;return'https://www.google.com/maps/dir/?api=1&origin='+o+'&destination='+o+'&waypoints='+encodeURIComponent(pts.slice(0,9).map(p=>p.lat+','+p.lng).join('|'))+'&travelmode=driving'}
+function navUrl(t){if(t.lat!=null&&t.lng!=null){const ll=t.lat+','+t.lng,ua=navigator.userAgent;
+    if(/iPhone|iPad|iPod/.test(ua))return'maps://?daddr='+ll+'&dirflg=d';if(/Android/.test(ua))return'geo:'+ll+'?q='+ll+'('+encodeURIComponent('PV '+(t.pv||''))+')';
+    return'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'}
+  const q=t.ind||t.loc;return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):''}
+const telHref=n=>{let d=String(n||'').replace(/[^\d+]/g,'');if(!d)return'';if(!d.startsWith('+'))d='+39'+d;return'tel:'+d};
+const SENT=()=>{try{return JSON.parse(LS.get('mj_sent')||'{}')}catch(e){return{}}};
+const sentTag=(n,k)=>{const v=SENT()[n+'|'+k];if(!v)return'';const d=new Date(v);return tag(`${k} inviato ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`,'ok')};
+
+/* ---------- viste ---------- */
+function render(){const v=$('#view');$('#btnAdm').hidden=!(S.data&&isAdmin());
+  if(!S.data){v.innerHTML=loginHTML();setTimeout(()=>$('#iNome')?.focus(),30);return}
+  v.innerHTML=S.view==='admin'&&isAdmin()?adminHTML():dayHTML()}
+function loginHTML(){const u=S.user.split(' ');
+  return`<section class="band login"><div class="card"><div class="lock" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <h1>Il mio giorno</h1><p class="mut" style="margin:6px 0 0">Entra con il tuo nome, il cognome e la password che ti è stata comunicata. Il telefono se li ricorda: li inserisci solo la prima volta.</p>
+  <form id="fLogin" autocomplete="on">
+  <label>Nome<input id="iNome" name="given-name" autocomplete="given-name" autocapitalize="words" required value="${esc(u[0]||'')}"></label>
+  <label>Cognome<input id="iCogn" name="family-name" autocomplete="family-name" autocapitalize="words" required value="${esc(u.slice(1).join(' '))}"></label>
+  <label>Password<input id="iPw" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="lErr">${S.env?'':'Non riesco a scaricare il programma: controlla la connessione e riprova.'}</p>
+  <button class="pri big" id="bLogin">Entra</button></form></div></section>`}
+function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
+  const gen=S.data.gen?new Date(S.data.gen):null;const upd=gen?`Programma aggiornato il ${pad(gen.getDate())}/${pad(gen.getMonth()+1)} alle ${pad(gen.getHours())}:${pad(gen.getMinutes())}`:'';
+  const range=S.data.from&&S.data.to&&(d<S.data.from||d>S.data.to);
+  const pick=isAdmin()?`<label style="margin:0 0 12px;max-width:360px">Operaio<select id="sOp"><option value="">— scegli —</option>${S.data.ops.map(x=>`<option value="${esc(x.id)}" ${x.id===op?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:'';
+  const nav=`<div class="dn"><button data-act="day" data-d="-1" aria-label="Giorno prima">‹</button><input type="date" id="dsel" value="${esc(d)}" aria-label="Data" style="width:auto"><button data-act="day" data-d="1" aria-label="Giorno dopo">›</button><button data-act="setday" data-v="${today()}">Oggi</button><button data-act="setday" data-v="${addD(today(),1)}">Domani</button></div>`;
+  if(!o)return`<section class="band">${pick}<h1>${esc(S.user)}</h1><p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'} · <a href="#" data-act="logout">esci</a></p></section>`;
+  const day=dayOf(d,op);const L=day?.t||[];const a=absent(op,d);const mz=day?.mz||o.mz||'';
+  const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
+  const items=L.map((t,i)=>{const s=scad(t.scad);const nav=navUrl(t);const can=!!t.num;
+    return`<li class="stop ${esc(t.st||'')} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(t.tit)}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}
+      <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
+      ${t.descr?`<div class="d">${esc(t.descr)}</div>`:''}
+      ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${t.st==='fatto'?' '+tag('Fatto','ok'):t.st==='non_fatto'?' '+tag('Non fatto','red'):''}
+      ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
+      <div class="acts">${nav?`<a class="btn" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''}>Naviga</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">Foto DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">Foto RDL</button>`:''}</div></div></li>`}).join('');
+  return`<section class="band">${pick}<div class="head"><div><h1>${esc(o.nome)}</h1><p class="mut" style="margin:4px 0 0">${esc(fDL(d))}${mz?' · mezzo '+esc(mz):''} · <a href="#" data-act="logout">non sei tu?</a></p></div>${nav}</div>
+  ${a?`<div class="alert">${esc(a.tipo||'Assente')} in questa data.</div>`:''}${range?`<div class="alert">Questa data è fuori dal periodo pubblicato (dal ${esc(fDT(S.data.from))} al ${esc(fDT(S.data.to))}).</div>`:''}
+  <div class="card">${L.length?`<ol class="stops">${items}</ol>`:'<p class="mut" style="margin:0">Nessuna attività programmata per questa data.</p>'}
+  ${url?`<div class="foot"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Apri tutto il giro su Google Maps</a><span class="mut">${Math.round(kmRoute(pts))} km stimati</span></div>`:''}</div>
+  <p class="mut" style="margin-top:12px">${esc(upd)} · <a href="#" data-act="reload">ricarica</a></p></section>`}
+
+/* ---------- login ---------- */
+document.addEventListener('submit',async e=>{if(e.target.id!=='fLogin')return;e.preventDefault();
+  const nome=titleCase($('#iNome').value+' '+$('#iCogn').value),pw=$('#iPw').value,err=$('#lErr'),b=$('#bLogin');
+  if(nome.split(' ').length<2){err.textContent='Scrivi nome e cognome';return}
+  if(!S.env&&!(await loadEnv())){err.textContent='Non riesco a scaricare il programma: controlla la connessione e riprova.';return}
+  b.disabled=true;b.innerHTML='<span class="spin"></span> Verifico…';err.textContent='';
+  try{const key=await deriveKey(pw);let data;try{data=await decryptData(S.env,key)}catch(x){throw new Error('Password non corretta')}
+    S.data=data;S.key=key;S.user=nome;const o=matchOp(nome);
+    if(!o&&!isAdmin()){S.data=null;S.key=null;throw new Error('Non risulti tra gli operai del programma: controlla come hai scritto nome e cognome, o chiedi all\'ufficio.')}
+    S.op=o?o.id:'';LS.set('mj_user',nome);LS.set('mj_op',S.op);LS.set('mj_key',b64e(await crypto.subtle.exportKey('raw',key)));
+    S.date=today();render();processQueue()}
+  catch(x){err.textContent=x.message||String(x)}finally{if($('#bLogin')){$('#bLogin').disabled=false;$('#bLogin').textContent='Entra'}}});
+
+/* ---------- pannello Dettaglio intervento: Foto DUVRI / Foto RDL ---------- */
+let DET=null,SCAN={DUVRI:[],RDL:[]};
+const pdfName=(t,k)=>`${t.num} ${t.pv||'PV'} ${k}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
+function openDet(t,k){DET=t;scReset();renderDet();$('#pDet').classList.add('open');history.pushState({det:1},'');document.body.style.overflow='hidden';if(k)scPick(k)}
+function closeDet(){scReset();DET=null;$('#pDet').classList.remove('open');document.body.style.overflow=''}
+function scReset(){for(const k in SCAN)SCAN[k].forEach(p=>URL.revokeObjectURL(p.url));SCAN={DUVRI:[],RDL:[]}}
+function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';
+  const pages=['DUVRI','RDL'].flatMap(k=>SCAN[k].map((p,i)=>`<div><img src="${p.url}" alt="${k} pagina ${i+1}"><span>${k} ${i+1}</span><button data-act="scDel" data-k="${k}" data-i="${i}" aria-label="Elimina ${k} pagina ${i+1}">×</button></div>`)).join('');
+  const nD=SCAN.DUVRI.length,nR=SCAN.RDL.length;
+  const send=nD&&nR?'📤 Invia DUVRI e RDL':nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)';
+  $('#detBody').innerHTML=`<div class="rq ${t.prog?'prog':''} ${t.xf?'xf':''}"><div class="h"><span>${esc(t.num)}</span><span class="${s.c==='late'?'':''}">${t.scad?'⏱ '+esc(fDT(t.scad)):''}</span></div>
+    <div class="mut">${esc([t.pv?'PV '+t.pv:'',mk,t.ind||String(t.loc||'').replace(/^PV \S+ · /,'')].filter(Boolean).join(' · '))}</div>
+    ${t.descr?`<div class="o">${esc(t.descr)}</div>`:''}<div class="mut">${esc([t.st==='programmato'?'Pianificata':t.st==='fatto'?'Fatta':'Non fatta',t.prog?'PROGRAMMATA':'SU CHIAMATA',mk].filter(Boolean).join(' · '))}</div>
+    ${s.c?`<div style="margin-top:6px">${tag(s.l,s.c)}</div>`:''}</div>
+    <div class="card doc"><h2 style="margin:0">📑 Documenti firmati per la chiusura</h2>
+    <div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>
+    <div class="docs2"><button data-act="scAdd" data-k="DUVRI">📷 ${nD?'DUVRI · pag. '+(nD+1):'Foto DUVRI'}</button><button data-act="scAdd" data-k="RDL">📷 ${nR?'RDL · pag. '+(nR+1):'Foto RDL'}</button></div>
+    ${pages?`<div class="thumbs">${pages}</div>`:''}
+    ${nD||nR?`<button class="pri big" data-act="scSend" data-k="ALL">${send}</button>`:''}
+    <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
+const subjectOf=t=>`${PREFIX} ${t.pv||''} ${S.user} ${t.num}`.replace(/\s+/g,' ').trim();
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('modulo foto non disponibile: serve la rete'));document.head.appendChild(s)})}
+async function scPick(k){try{if(!window.Scan)await loadScript(SCAN_JS);const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`);if(!f)return;
+    const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`);if(b){SCAN[k].push({blob:b,url:URL.createObjectURL(b)});renderDet()}}
+  catch(err){toast('Fotocamera: '+(err&&err.message||err),5000)}}
+async function scSend(kind,btn){const t=DET;if(!t)return;const ks=(kind==='ALL'?['DUVRI','RDL']:[kind]).filter(k=>SCAN[k].length);if(!ks.length)return;
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span> Preparo il PDF…'}
+  try{if(!window.Scan)await loadScript(SCAN_JS);const files=[];
+    for(const k of ks){const name=pdfName(t,k);const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));files.push({name,b64:await b64(pdf),k})}
+    await qAdd({siteId:t.pv||'',name:S.user,req:t.num,subject:subjectOf(t),photos:files.map(({name,b64})=>({name,b64})),kinds:ks,ts:Date.now()});
+    for(const k of ks){SCAN[k].forEach(p=>URL.revokeObjectURL(p.url));SCAN[k]=[]}
+    toast(`${ks.join(' e ')} in invio all'archivio`,3500);renderDet();updPending();processQueue()}
+  catch(err){toast('PDF non creato: '+(err.message||err),4500);renderDet()}}
+function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
+
+/* ---------- coda di invio (IndexedDB: sopravvive a chiusura dell'app e assenza di rete) ---------- */
+let qdb=null;const memQ=[];
+function openDb(){return new Promise(ok=>{try{const r=indexedDB.open('myjournal',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'k',autoIncrement:true});r.onsuccess=()=>{qdb=r.result;ok()};r.onerror=()=>ok()}catch(e){ok()}})}
+function qTx(mode,fn){return new Promise((ok,ko)=>{const t=qdb.transaction('q',mode);const r=fn(t.objectStore('q'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})}
+async function qAdd(it){if(qdb)return qTx('readwrite',s=>s.add(it));it.k=Date.now()+Math.random();memQ.push(it)}
+async function qAll(){if(qdb)return qTx('readonly',s=>s.getAll());return memQ.slice()}
+async function qDel(k){if(qdb)return qTx('readwrite',s=>s.delete(k));const i=memQ.findIndex(x=>x.k===k);if(i>=0)memQ.splice(i,1)}
+let sending=false;
+async function processQueue(){if(sending)return;sending=true;
+  try{for(const it of await qAll()){if(!navigator.onLine)break;
+      const res=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',prefix:PREFIX,subject:it.subject,req:it.req,siteId:it.siteId,name:it.name,photos:it.photos})});
+      const j=await res.json().catch(()=>({ok:false,error:'risposta non valida'}));
+      if(j.ok){await qDel(it.k);const s=SENT();for(const k of it.kinds||[])s[it.req+'|'+k]=Date.now();LS.set('mj_sent',JSON.stringify(s));toast(`✓ ${(it.kinds||[]).join(' e ')} della richiesta ${it.req} inviati all'archivio`,3500);if(DET)renderDet();else render()}
+      else if(/non valid|non autorizzato/i.test(j.error||'')){await qDel(it.k);toast('Invio rifiutato: '+j.error,5000)}
+      else throw new Error(j.error||'errore')}}
+  catch(e){toast('Invio in sospeso: riprovo appena c\'è rete',3500)}
+  finally{sending=false;updPending()}}
+async function updPending(){const n=(await qAll()).length;const b=$('#btnQ');b.hidden=!n;b.textContent=`⏳ ${n} in coda`}
+$('#btnQ').onclick=()=>{toast('Riprovo l\'invio…');processQueue()};
+addEventListener('online',processQueue);document.addEventListener('visibilitychange',()=>{if(!document.hidden)processQueue()});
+
+/* ---------- Aggiorna dati (solo ufficio): file esportato dal Programma Lavori → cifrato → GitHub ---------- */
+function adminHTML(){const tk=LS.get('mj_gh');
+  return`<section class="band"><div class="head"><div><h1>Aggiorna il programma</h1><p class="mut" style="margin:4px 0 0">Carica il file «myjournal-…json» scaricato dal Programma Lavori: viene cifrato con la password comune e pubblicato. Gli operai lo vedono alla prossima apertura (GitHub Pages impiega circa un minuto).</p></div><button data-act="back">‹ Il mio giorno</button></div>
+  <div class="card"><label>File esportato dal Programma Lavori<input type="file" id="fJson" accept=".json,application/json"></label>
+  <label>Token GitHub (fine-grained, solo “Contents: Read and write” sul repository ${esc(GH.owner+'/'+GH.repo)})<input type="password" id="iTok" placeholder="${tk?'salvato su questo dispositivo':'github_pat_…'}" autocomplete="off"></label>
+  <p class="mut">Il token resta solo su questo dispositivo. Senza token puoi scaricare il file cifrato e caricarlo a mano nel repository GitHub.</p>
+  <p class="err" id="aErr"></p><div class="acts"><button class="pri" data-act="pub">Cifra e pubblica</button><button data-act="pubDl">Scarica solo il file cifrato</button></div></div></section>`}
+async function readExport(){const f=$('#fJson')?.files[0];if(!f)throw new Error('Scegli il file esportato');const j=JSON.parse(await f.text());
+  if(j&&j.ct&&j.iv){await decryptData(j,S.key);return{env:j}}if(!j||!Array.isArray(j.ops)||!j.days)throw new Error('Il file non è un export di myJournal');return{data:j}}
+async function ghPut(text,token){const api=`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;const H={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+  let sha;const g=await fetch(api+'?ref='+GH.branch,{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub: '+g.status+(g.status===401?' (token non valido)':''));
+  const r=await fetch(api,{method:'PUT',headers:H,body:JSON.stringify({message:'myJournal: programma aggiornato '+new Date().toISOString().slice(0,16),content:b64e(new TextEncoder().encode(text)),branch:GH.branch,...(sha?{sha}:{})})});
+  if(!r.ok)throw new Error('GitHub: '+r.status+' '+((await r.json().catch(()=>({}))).message||''))}
+async function doPublish(dlOnly){const err=$('#aErr');err.textContent='';try{const x=await readExport();const env=x.env||await encryptData(x.data,S.key);const text=JSON.stringify(env);
+    if(dlOnly){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='data.enc.json';a.click();toast('File cifrato scaricato: caricalo come data.enc.json nel repository');return}
+    const t=$('#iTok').value.trim();if(t)LS.set('mj_gh',t);const tok=t||LS.get('mj_gh');if(!tok)throw new Error('Inserisci il token GitHub (oppure scarica il file cifrato)');
+    err.textContent='Pubblico…';await ghPut(text,tok);err.textContent='';S.env=env;if(x.data)S.data=x.data;toast('Programma pubblicato: gli operai lo vedono tra circa un minuto',4000)}
+  catch(e){err.textContent=e.message||String(e)}}
+
+/* ---------- eventi ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  switch(a){
+  case'day':e.preventDefault();S.date=addD(S.date,+b.dataset.d);render();break;case'setday':S.date=b.dataset.v;render();break;
+  case'logout':e.preventDefault();LS.set('mj_key',null);LS.set('mj_op',null);S.data=null;S.key=null;S.op='';render();break;
+  case'reload':e.preventDefault();refresh(true);break;
+  case'det':{const t=stopsOf(S.date,S.op)[+b.dataset.i];if(t)openDet(t,b.dataset.k);break}
+  case'scAdd':scPick(b.dataset.k);break;
+  case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
+  case'scSend':scSend(b.dataset.k,b);break;
+  case'pub':doPublish(false);break;case'pubDl':doPublish(true);break;case'back':S.view='day';render();break}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='dsel'&&t.value){S.date=t.value;render()}else if(t.id==='sOp'){S.op=t.value;LS.set('mj_op',S.op);render()}});
+$('#btnAdm').onclick=()=>{S.view=S.view==='admin'?'day':'admin';render()};
+$('#bDetBack').onclick=()=>{if(history.state&&history.state.det)history.back();else closeDet()};
+addEventListener('popstate',()=>{if($('#pDet').classList.contains('open'))closeDet()});
+async function refresh(manual){const ok=await loadEnv();if(ok&&S.key){try{S.data=await decryptData(S.env,S.key)}catch(e){S.data=null;LS.set('mj_key',null);toast('La password è cambiata: rientra',4000)}}
+  if(manual)toast(ok?'Programma ricaricato':'Nessuna rete: resta il programma già scaricato');render()}
+
+/* ---------- avvio ---------- */
+(async()=>{if(!window.crypto||!crypto.subtle){$('#view').innerHTML='<section class="band"><p>Questo browser è troppo vecchio: aggiornalo per usare myJournal.</p></section>';return}
+  await loadEnv();await unlockStored();render();openDb().then(()=>{updPending();processQueue()})})();
+</script>
+</body>
+</html>
