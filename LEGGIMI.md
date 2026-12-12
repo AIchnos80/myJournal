@@ -48,12 +48,11 @@ Ogni mail del relay contiene nel testo la riga `MJREG:<base64 di {num,pv,data,ut
 
 Una mail per evento: con il limite Gmail (circa 100 mail al giorno) si potrà valutare in seguito di raggruppare gli eventi.
 
-### D. Power Automate
-Duplicare il flusso PHOTOSURVEY e cambiarlo così:
-- Trigger *Quando arriva un nuovo messaggio (V3)*: Filtro oggetto `MYJOURNAL`, Includi allegati = Sì, Solo con allegati = Sì.
-- *Applica a ciascuno* sugli allegati → *Crea file* (OneDrive for Business) con Percorso cartella `/Ai80 Share Point/Sardegna - PPVV Q8/_DA CHIUDERE SIEBEL` e Nome file = nome dell'allegato.
-  (Se "Ai80 Share Point" è una raccolta SharePoint sincronizzata, usare *Crea file* di SharePoint sul sito e sulla raccolta corrispondenti, cartella `Sardegna - PPVV Q8/_DA CHIUDERE SIEBEL`.)
-- Nel flusso PHOTOSURVEY aggiungere, se serve, una condizione che ignori gli oggetti che iniziano con `MYJOURNAL`.
+### D. Power Automate: archiviazione DUVRI/RDL
+Flusso **MYJOURNAL - Archiviazione DUVRI RDL** (account r.sanna@argelato.onmicrosoft.com), separato da quello di PhotoSurvey:
+1. trigger *All'arrivo di un nuovo messaggio di posta elettronica (V3)*: filtro oggetto `MYJOURNAL`, Includi allegati = Sì, Solo con allegati = Sì (le mail ESITO, senza allegati, non lo fanno partire);
+2. *Applica a ogni elemento* su `triggerOutputs()?['body/attachments']`;
+3. SharePoint *Crea file*: sito Sardegna, cartella `/PPVV Q8/_DA CHIUDERE SIEBEL` (la stessa usata da PhotoSurvey), nome = nome dell'allegato (`<N. richiesta> <PV> DUVRI.pdf` / `… RDL.pdf`), contenuto = `base64ToBinary(contentBytes)`.
 
 ### E. Pulsante nel Programma Lavori
 Vedi `programma-lavori-patch.js`: un pulsante, un caso nello switch dei click e le funzioni di esportazione e cifratura.
