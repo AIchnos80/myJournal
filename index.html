@@ -161,7 +161,7 @@ const sentTag=(n,k)=>{const v=SENT()[n+'|'+k];if(!v)return'';const d=new Date(v)
 /* ---------- viste ---------- */
 function render(){const v=$('#view');$('#btnAdm').hidden=!(S.data&&isAdmin());
   if(!S.data){v.innerHTML=loginHTML();setTimeout(()=>$('#iNome')?.focus(),30);return}
-  v.innerHTML=S.view==='admin'&&isAdmin()?adminHTML():dayHTML()}
+  v.innerHTML=PUB.on?pubHTML():S.view==='admin'&&isAdmin()?adminHTML():dayHTML()}
 function loginHTML(){const u=S.user.split(' ');
   return`<section class="band login"><div class="card"><div class="lock" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
   <h1>Il mio giorno</h1><p class="mut" style="margin:6px 0 0">Entra con il tuo nome, il cognome e la password che ti è stata comunicata. Il telefono se li ricorda: li inserisci solo la prima volta.</p>
@@ -202,7 +202,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fLogin')return;e.
     S.data=data;S.key=key;S.user=nome;const o=matchOp(nome);
     if(!o&&!isAdmin()){S.data=null;S.key=null;throw new Error('Non risulti tra gli operai del programma: controlla come hai scritto nome e cognome, o chiedi all\'ufficio.')}
     S.op=o?o.id:'';LS.set('mj_user',nome);LS.set('mj_op',S.op);LS.set('mj_key',b64e(await crypto.subtle.exportKey('raw',key)));
-    S.date=today();render();processQueue()}
+    S.date=today();render();processQueue();if(PUB.on&&PUB.data)autoPub()}
   catch(x){err.textContent=x.message||String(x)}finally{if($('#bLogin')){$('#bLogin').disabled=false;$('#bLogin').textContent='Entra'}}});
 
 /* ---------- pannello Dettaglio intervento: Foto DUVRI / Foto RDL ---------- */
@@ -280,6 +280,34 @@ async function doPublish(dlOnly){const err=$('#aErr');err.textContent='';try{con
     err.textContent='Pubblico…';await ghPut(text,tok);err.textContent='';S.env=env;if(x.data)S.data=x.data;toast('Programma pubblicato: gli operai lo vedono tra circa un minuto',4000)}
   catch(e){err.textContent=e.message||String(e)}}
 
+/* ---------- pubblicazione automatica dal Programma Lavori (pulsante "Pubblica su myJournal") ----------
+   il Programma Lavori apre questa pagina con #pubblica e le passa il programma; qui viene cifrato e pubblicato
+   con il token salvato su questo dispositivo, che viene chiesto solo se manca o non è più valido */
+const PUB={on:location.hash==='#pubblica',data:null,state:'wait',msg:''};
+const pubN=d=>Object.values(d.days||{}).reduce((s,D)=>s+Object.values(D).reduce((t,o)=>t+(o.t||[]).length,0),0);
+function pubReply(m){try{if(window.opener)window.opener.postMessage({type:'mj-done',...m},'*')}catch(e){}}
+function pubMsg(e){let h='';try{h=new URL(e.origin).hostname}catch(x){}if(!/\.claudeusercontent\.com$/.test(h))return;
+  const m=e.data||{};if(m.type==='mj-export'&&m.data&&Array.isArray(m.data.ops)&&m.data.days&&!PUB.data){PUB.data=m.data;autoPub()}}
+if(PUB.on){addEventListener('message',pubMsg);let k=0;const ping=setInterval(()=>{if(PUB.data){clearInterval(ping);return}
+  if(!window.opener){if(++k>3){clearInterval(ping);PUB.state='noopener';render()}return}try{window.opener.postMessage({type:'mj-ready'},'*')}catch(e){}},700)}
+async function autoPub(){if(!PUB.data)return;if(!S.key){render();return}const tok=LS.get('mj_gh');if(!tok){PUB.state='token';render();return}
+  PUB.state='busy';PUB.msg='';render();
+  try{const env=await encryptData(PUB.data,S.key);await ghPut(JSON.stringify(env),tok);S.env=env;S.data=PUB.data;PUB.state='done';render();pubReply({ok:true,n:pubN(PUB.data)})}
+  catch(e){const m=e.message||String(e);if(/GitHub: 40[13]/.test(m)){LS.set('mj_gh',null);PUB.state='token';PUB.msg='Il token GitHub è scaduto o non è più valido: inseriscine uno nuovo.'}
+    else{PUB.state='err';PUB.msg=m;pubReply({ok:false,error:m})}render()}}
+function pubHTML(){const d=PUB.data,n=d?pubN(d):0,per=d?` dal ${esc(fDT(d.from))} al ${esc(fDT(d.to))}`:'';
+  const box=c=>`<section class="band login" style="max-width:560px"><div class="card"><h1 style="font-size:26px">Pubblica su myJournal</h1>${c}</div></section>`;
+  if(PUB.state==='noopener')return box('<p>Apri questa pagina dal pulsante <b>Pubblica su myJournal</b> del Programma Lavori.</p><button data-act="pubExit">Vai a Il mio giorno</button>');
+  if(!d)return box('<p class="mut"><span class="spin"></span> Ricevo il programma dal Programma Lavori…</p>');
+  if(PUB.state==='token')return box(`${PUB.msg?`<p class="err">${esc(PUB.msg)}</p>`:'<p>Per pubblicare serve il token GitHub. Lo inserisci una volta sola: resta salvato su questo dispositivo.</p>'}
+    <label>Token GitHub (fine-grained, solo “Contents: Read and write” sul repository ${esc(GH.owner+'/'+GH.repo)})<input type="password" id="iTok2" autocomplete="off" placeholder="github_pat_…"></label>
+    <p class="mut">Non ce l'hai o è scaduto? <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Crealo o rigeneralo su GitHub</a>.</p>
+    <button class="pri big" data-act="pubTok">Salva e pubblica ${n} tappe</button>`);
+  if(PUB.state==='busy')return box(`<p><span class="spin"></span> Cifro e pubblico ${n} tappe${per}…</p>`);
+  if(PUB.state==='done')return box(`<p style="font-size:18px">✓ Programma pubblicato: <b>${n} tappe</b>${per}.</p><p class="mut">Gli operai lo vedono tra circa un minuto. Puoi chiudere questa finestra.</p><div class="acts"><button class="pri" data-act="pubClose">Chiudi</button><button data-act="pubExit">Vai a Il mio giorno</button></div>`);
+  if(PUB.state==='err')return box(`<p class="err">Pubblicazione non riuscita: ${esc(PUB.msg)}</p><div class="acts"><button class="pri" data-act="pubRetry">Riprova</button><button data-act="pubExit">Vai a Il mio giorno</button></div>`);
+  return box('<p class="mut"><span class="spin"></span> Preparo la pubblicazione…</p>')}
+
 /* ---------- eventi ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   switch(a){
@@ -290,7 +318,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'scAdd':scPick(b.dataset.k);break;
   case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
   case'scSend':scSend(b.dataset.k,b);break;
-  case'pub':doPublish(false);break;case'pubDl':doPublish(true);break;case'back':S.view='day';render();break}});
+  case'pub':doPublish(false);break;case'pubTok':{const t=($('#iTok2')?.value||'').trim();if(!t){toast('Incolla il token GitHub');break}LS.set('mj_gh',t);PUB.msg='';autoPub();break}case'pubRetry':autoPub();break;case'pubClose':window.close();break;case'pubExit':PUB.on=false;history.replaceState(null,'',location.pathname);render();break;case'pubDl':doPublish(true);break;case'back':S.view='day';render();break}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='dsel'&&t.value){S.date=t.value;render()}else if(t.id==='sOp'){S.op=t.value;LS.set('mj_op',S.op);render()}});
 $('#btnAdm').onclick=()=>{S.view=S.view==='admin'?'day':'admin';render()};
 $('#bDetBack').onclick=()=>{if(history.state&&history.state.det)history.back();else closeDet()};
