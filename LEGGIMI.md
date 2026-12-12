@@ -1,0 +1,49 @@
+# myJournal – "Il mio giorno" per gli operai Argelato Sardegna
+
+Indirizzo: https://aichnos80.github.io/myJournal/ (repository AIchnos80/myJournal, GitHub Pages dal branch main)
+
+## Come funziona
+
+1. **Programma Lavori Sardegna** (artifact su claude.ai) → pulsante **Pubblica su myJournal**: esporta le giornate degli operai da 7 giorni fa a 28 giorni avanti (tappe, PV, gestore, telefono, coordinate, scadenze, mezzo del giorno, assenze).
+2. I dati vengono cifrati (PBKDF2-SHA256 250.000 iterazioni → AES-GCM 256, come i contatti di PhotoSurvey) e salvati in `data.enc.json` di questo repository.
+3. L'operaio apre myJournal, inserisce nome, cognome e password (solo la prima volta: la chiave resta sul telefono). Se il nome corrisponde a un operaio dell'anagrafica vede la sua giornata.
+4. Su ogni tappa: **Naviga**, **Foto DUVRI**, **Foto RDL**. Le pagine fotografate vengono ritagliate e raddrizzate (stesso `scan.js` di PhotoSurvey, caricato da https://aichnos80.github.io/photosurvey/scan.js), trasformate in PDF `<N. richiesta> <PV> DUVRI.pdf` / `… RDL.pdf` e spedite col relay Google Apps Script di PhotoSurvey. Senza rete restano in coda sul telefono e partono appena possibile.
+5. Oggetto della mail: `MYJOURNAL <PV> <Utente> <N. richiesta>` (es. `MYJOURNAL 6523 Raffaello Sanna 1-12815329301`).
+
+Gli utenti dell'ufficio (`ADMINS` in index.html: Raffaello, Claudio e Gianmarco Sanna, Fabrizio Lampis) entrano anche se non sono in anagrafica operai: scelgono l'operaio da vedere e hanno la pagina **Aggiorna dati**.
+
+## Da fare una volta
+
+### A. Pubblicare i file
+Repository `AIchnos80/myJournal` (GitHub Pages: Settings → Pages → Deploy from branch `main`, cartella `/ (root)`). `data.enc.json` viene creato dalla prima pubblicazione.
+
+### B. Token GitHub (per la pubblicazione con un tocco)
+GitHub → Settings → Developer settings → Fine-grained tokens → nuovo token, solo repository `AIchnos80/myJournal`, permesso **Contents: Read and write**. Si inserisce una volta in myJournal › Aggiorna dati (e, se la pagina dell'artifact riesce a raggiungere GitHub, in Programma Lavori › Pubblica su myJournal › Pubblicazione diretta). Resta solo sul dispositivo.
+
+Se l'artifact non può contattare GitHub (le pagine di claude.ai bloccano molti siti esterni) il pulsante scarica `myjournal-AAAA-MM-GG.json`: lo si carica da myJournal › **Aggiorna dati** › **Cifra e pubblica**. Il file scaricato non è cifrato: cancellarlo dopo.
+
+### C. Relay Google Apps Script (quello di PhotoSurvey)
+myJournal invia al relay gli stessi campi di PhotoSurvey (`token`, `siteId`, `name`, `photos`) più `app:"myjournal"`, `prefix`, `req` e `subject`. Il relay oggi compone da sé l'oggetto `PHOTOSURVEY <PV> <Utente>`: va cambiata la riga dove crea l'oggetto della mail, per esempio:
+
+```js
+// nel doPost, dove oggi c'è l'oggetto "PHOTOSURVEY " + siteId + " " + name
+var subject = (body.app === 'myjournal' && /^MYJOURNAL /.test(body.subject || ''))
+  ? body.subject
+  : 'PHOTOSURVEY ' + body.siteId + ' ' + body.name;
+```
+Poi Distribuisci → Gestisci distribuzioni → modifica → **Nuova versione** (l'URL /exec resta lo stesso). Finché non è fatto, le mail di myJournal arrivano con oggetto PHOTOSURVEY.
+
+### D. Power Automate
+Duplicare il flusso PHOTOSURVEY e cambiarlo così:
+- Trigger *Quando arriva un nuovo messaggio (V3)*: Filtro oggetto `MYJOURNAL`, Includi allegati = Sì, Solo con allegati = Sì.
+- *Applica a ciascuno* sugli allegati → *Crea file* (OneDrive for Business) con Percorso cartella `/Ai80 Share Point/Sardegna - PPVV Q8/_DA CHIUDERE SIEBEL` e Nome file = nome dell'allegato.
+  (Se "Ai80 Share Point" è una raccolta SharePoint sincronizzata, usare *Crea file* di SharePoint sul sito e sulla raccolta corrispondenti, cartella `Sardegna - PPVV Q8/_DA CHIUDERE SIEBEL`.)
+- Nel flusso PHOTOSURVEY aggiungere, se serve, una condizione che ignori gli oggetti che iniziano con `MYJOURNAL`.
+
+### E. Pulsante nel Programma Lavori
+Vedi `programma-lavori-patch.js`: un pulsante, un caso nello switch dei click e le funzioni di esportazione e cifratura.
+
+## Note
+- La password comune non è scritta nel codice: chi non la conosce vede solo il file cifrato.
+- Cambiare password = cambiare la password in Pubblicazione diretta / rientrare in myJournal con la nuova: i telefoni chiederanno di rientrare.
+- GitHub Pages pubblica gli aggiornamenti in circa un minuto.
