@@ -99,13 +99,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;b
 /* ============================================================
    myJournal – "Il mio giorno" per gli operai di Argelato Sardegna
    - dati del programma: data.enc.json (AES-GCM 256, chiave PBKDF2-SHA256 dalla password comune)
-   - foto DUVRI / RDL: ritaglio e PDF con scan.js di PhotoSurvey, invio con il relay di PhotoSurvey
+   - foto DUVRI / RDL: ritaglio e PDF con scan.js di PhotoSurvey, invio con il relay di myJournal (codice in relay/Codice.gs)
      oggetto mail: MYJOURNAL <PV> <Utente> <N. richiesta>
    ============================================================ */
 const MAILBOX='r.sanna@argelato.onmicrosoft.com';
 const PREFIX='MYJOURNAL';
-const RELAY_URL='https://script.google.com/macros/s/AKfycby9u-ObyxCjEwAUIHVE3zeQuEoOF7Wyaio2T46SnL2dkZjW0CHiyb7U8iyzDGMMd6v-/exec';
-const RELAY_TOKEN='ps_RHZvge1WZnZLKjpD6ZXSb59S';
+// relay proprio di myJournal (progetto Apps Script "myJournal relay" di rsanna.argelato@gmail.com), separato da quello di PhotoSurvey
+const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
+const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
 const SCAN_JS='../photosurvey/scan.js?v=5';
 const DATA_URL='data.enc.json';
 const GH={owner:'AIchnos80',repo:'myJournal',path:'data.enc.json',branch:'main'};
