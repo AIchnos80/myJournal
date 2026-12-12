@@ -38,12 +38,13 @@ Lista https://argelato.sharepoint.com/sites/Sardegna/Lists/RDL_Update — un ele
 - invio di DUVRI/RDL (mail `MYJOURNAL <PV> <Utente> <N. richiesta>` con gli allegati) → Esito "DUVRI inviato", "RDL inviato" o "DUVRI e RDL inviati";
 - pressione di **Segna esito** su una tappa con numero di richiesta (mail `MYJOURNAL ESITO <PV> <Utente> <N. richiesta>`, senza allegati) → Esito "Fatto – Risolta, si può chiudere", "Non fatto – Serve preventivo extra", "Ancora da fare", …
 
-Colonne: **Titolo** = `PV <codice>`, **Num** = numero della richiesta, **DataModifica** = momento in cui l'operaio ha fatto l'azione sul telefono, **Manutentore** = nome dell'operaio, **Esito**.
+Colonne: **Id** (è la colonna Titolo rinominata) = numero progressivo dell'elemento (lo stesso ID interno di SharePoint: 1, 2, 3…), **PV** = codice del punto vendita senza prefisso, **Num** = numero della richiesta, **DataModifica** (data e ora) = momento in cui l'operaio ha fatto l'azione sul telefono, **Manutentore** = nome dell'operaio, **Esito**. Le mail arrivano dal mittente **myJournal** <rsanna.argelato@gmail.com>.
 
 Ogni mail del relay contiene nel testo la riga `MJREG:<base64 di {num,pv,data,utente,esito}>:MJREG`. Il flusso Power Automate **MYJOURNAL registro RDL_Update** (account r.sanna@argelato.onmicrosoft.com):
 1. trigger *All'arrivo di un nuovo messaggio di posta elettronica (V3)*, filtro oggetto `MYJOURNAL`, condizione trigger `@contains(triggerOutputs()?['body/body'],'MJREG:')`;
 2. *Componi*: `json(base64ToString(first(split(last(split(triggerOutputs()?['body/body'],'MJREG:')),':MJREG'))))`;
-3. SharePoint *Crea elemento* su Sardegna / RDL_Update con `outputs('Componi')?['num']`, `['data']`, `['utente']`, `['esito']` e `concat('PV ', outputs('Componi')?['pv'])`.
+3. SharePoint *Crea elemento* su Sardegna / RDL_Update con `outputs('Componi')?['pv']`, `['num']`, `['data']`, `['utente']`, `['esito']`;
+4. SharePoint *Aggiorna elemento* sullo stesso elemento (`outputs('Crea_elemento')?['body/ID']`) con Titolo = `string(outputs('Crea_elemento')?['body/ID'])`, così la colonna Id è progressiva e univoca.
 
 Una mail per evento: con il limite Gmail (circa 100 mail al giorno) si potrà valutare in seguito di raggruppare gli eventi.
 
