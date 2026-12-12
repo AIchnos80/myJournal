@@ -33,6 +33,20 @@ myJournal ha un relay suo, separato da quello di PhotoSurvey (che non è stato t
 - Se si cambia il codice: Esegui il deployment → Gestisci deployment → modifica (matita) → Versione: **Nuova versione** → Esegui il deployment. L'indirizzo /exec resta lo stesso.
 - Se si cambia la chiave (`TOKEN` nello script), va cambiata anche `RELAY_TOKEN` in index.html.
 
+### C3. Registro aggiornamenti (Microsoft List RDL_Update)
+Lista https://argelato.sharepoint.com/sites/Sardegna/Lists/RDL_Update — un elemento per ogni evento su una richiesta:
+- invio di DUVRI/RDL (mail `MYJOURNAL <PV> <Utente> <N. richiesta>` con gli allegati) → Esito "DUVRI inviato", "RDL inviato" o "DUVRI e RDL inviati";
+- pressione di **Segna esito** su una tappa con numero di richiesta (mail `MYJOURNAL ESITO <PV> <Utente> <N. richiesta>`, senza allegati) → Esito "Fatto – Risolta, si può chiudere", "Non fatto – Serve preventivo extra", "Ancora da fare", …
+
+Colonne: **Titolo** = `PV <codice>`, **Num** = numero della richiesta, **DataModifica** = momento in cui l'operaio ha fatto l'azione sul telefono, **Manutentore** = nome dell'operaio, **Esito**.
+
+Ogni mail del relay contiene nel testo la riga `MJREG:<base64 di {num,pv,data,utente,esito}>:MJREG`. Il flusso Power Automate **MYJOURNAL registro RDL_Update** (account r.sanna@argelato.onmicrosoft.com):
+1. trigger *All'arrivo di un nuovo messaggio di posta elettronica (V3)*, filtro oggetto `MYJOURNAL`, condizione trigger `@contains(triggerOutputs()?['body/body'],'MJREG:')`;
+2. *Componi*: `json(base64ToString(first(split(last(split(triggerOutputs()?['body/body'],'MJREG:')),':MJREG'))))`;
+3. SharePoint *Crea elemento* su Sardegna / RDL_Update con `outputs('Componi')?['num']`, `['data']`, `['utente']`, `['esito']` e `concat('PV ', outputs('Componi')?['pv'])`.
+
+Una mail per evento: con il limite Gmail (circa 100 mail al giorno) si potrà valutare in seguito di raggruppare gli eventi.
+
 ### D. Power Automate
 Duplicare il flusso PHOTOSURVEY e cambiarlo così:
 - Trigger *Quando arriva un nuovo messaggio (V3)*: Filtro oggetto `MYJOURNAL`, Includi allegati = Sì, Solo con allegati = Sì.

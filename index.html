@@ -254,6 +254,8 @@ function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onloa
    e lo segna come il suo "Segna esito" (tappa, compagni di squadra, stato della chiamata) */
 const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const ES_CH={risolto:'Risolta',extra:'Serve extra',ripassare:'Da ripassare'};
+/* testo dell'esito per il registro RDL_Update (Microsoft List) */
+const esLbl=E=>E.stato==='programmato'?'Ancora da fare':(E.stato==='fatto'?'Fatto':'Non fatto')+(E.esito?' – '+({risolto:'Risolta, si può chiudere',extra:'Serve preventivo extra',ripassare:'Da ripassare'}[E.esito]||E.esito):'');
 const ESL=()=>{try{return JSON.parse(LS.get('mj_es')||'{}')}catch(e){return{}}};
 function esEff(t){const L=t.id?ESL()[t.id]:null;if(L&&(!t.agg||L.ts>t.agg))return{...L,local:1};return{stato:t.st||'programmato',esito:t.es||'',oraI:t.oraI||'',oraF:t.oraF||'',note:t.nota||''}}
 async function encJ(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o)));return JSON.stringify({iv:b64e(iv),ct:b64e(ct)})}
@@ -273,7 +275,8 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.
   try{const E={id:t.id,op:S.op,data:S.date,tipo:t.tipo||'',stato:v.stato,esito:t.tipo==='chiamata'?(v.esito||''):'',oraI:v.oraI||'',oraF:v.oraF||'',note:(v.note||'').trim(),user:S.user,ts:Date.now()};
     if(!S.key)throw new Error('Rientra in myJournal');const blob=await encJ(E,S.key);
     const all=ESL();all[t.id]={...E,sent:0};LS.set('mj_es',JSON.stringify(all));
-    await qAdd({kind:'esito',id:t.id,ts:E.ts,blob,req:t.num||'',subject:'',kinds:[]});
+    const reg=t.num?{num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),data:new Date(E.ts).toISOString()}:null;
+    await qAdd({kind:'esito',id:t.id,ts:E.ts,blob,reg,req:t.num||'',subject:'',kinds:[]});
     closeModal();render();toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}
   catch(x){$('#eErr').textContent=x.message||String(x);b.disabled=false}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -293,11 +296,11 @@ async function qDel(k){if(qdb)return qTx('readwrite',s=>s.delete(k));const i=mem
 let sending=false;
 async function processQueue(){if(sending)return;sending=true;
   try{for(const it of await qAll()){if(!navigator.onLine)break;
-      if(it.kind==='esito'){const r=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',type:'esito',id:it.id,ts:it.ts,blob:it.blob})});
+      if(it.kind==='esito'){const r=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',type:'esito',id:it.id,ts:it.ts,blob:it.blob,reg:it.reg||null})});
         const j=await r.json().catch(()=>({ok:false,error:'risposta non valida'}));
         if(j.ok&&j.esito){await qDel(it.k);const all=ESL();if(all[it.id]&&all[it.id].ts===it.ts){all[it.id].sent=Date.now();LS.set('mj_es',JSON.stringify(all))}toast('✓ Esito inviato all\'ufficio',3000);if(!DET)render();continue}
         throw new Error(j.ok?'il relay non riceve ancora gli esiti':(j.error||'errore'))}
-      const res=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',prefix:PREFIX,subject:it.subject,req:it.req,siteId:it.siteId,name:it.name,photos:it.photos})});
+      const res=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',prefix:PREFIX,subject:it.subject,req:it.req,siteId:it.siteId,name:it.name,photos:it.photos,ts:it.ts,kinds:it.kinds||[]})});
       const j=await res.json().catch(()=>({ok:false,error:'risposta non valida'}));
       if(j.ok){await qDel(it.k);const s=SENT();for(const k of it.kinds||[])s[it.req+'|'+k]=Date.now();LS.set('mj_sent',JSON.stringify(s));toast(`✓ ${(it.kinds||[]).join(' e ')} della richiesta ${it.req} inviati all'archivio`,3500);if(DET)renderDet();else render()}
       else if(/non valid|non autorizzato/i.test(j.error||'')){await qDel(it.k);toast('Invio rifiutato: '+j.error,5000)}
