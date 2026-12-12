@@ -7,6 +7,7 @@
    che Power Automate legge per creare un elemento nella lista Microsoft "RDL_Update" (sito Sardegna). */
 var TOKEN = 'mj_mAnYNH4XrR3lmo8tV1K3_GLf';
 var MAILBOX = 'r.sanna@argelato.onmicrosoft.com';
+var SENDER_NAME = 'myJournal';   // nome del mittente nelle mail (come "PhotoSurvey" per PhotoSurvey)
 
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -44,6 +45,7 @@ function doPost(e) {
       if (r && r.num) {
         MailApp.sendEmail({
           to: MAILBOX,
+          name: SENDER_NAME,
           subject: ('MYJOURNAL ESITO ' + (r.pv || '') + ' ' + (r.utente || '') + ' ' + r.num).replace(/\s+/g, ' ').trim(),
           body: 'Esito segnato in myJournal\nRichiesta: ' + r.num + '\nPV: ' + (r.pv || '') + '\nOperaio: ' + (r.utente || '') +
                 '\nEsito: ' + (r.esito || '') + '\n\n' + reg_(r)
@@ -65,6 +67,7 @@ function doPost(e) {
     var esito = kinds.join(' e ') + (kinds.length > 1 ? ' inviati' : ' inviato');
     MailApp.sendEmail({
       to: MAILBOX,
+      name: SENDER_NAME,
       subject: subject,
       body: 'Inviato da myJournal\nPV: ' + (b.siteId || '') + '\nOperaio: ' + (b.name || '') +
             '\nRichiesta: ' + (b.req || '') + '\nFile: ' + photos.map(function (p) { return p.name; }).join(', ') +
