@@ -1,7 +1,10 @@
 /* myJournal relay – separato da quello di PhotoSurvey
    - POST foto: manda i PDF DUVRI/RDL a MAILBOX con oggetto "MYJOURNAL <PV> <Utente> <N. richiesta>"
-   - POST esito: conserva l'esito cifrato nel foglio "myJournal esiti"
-   - GET ?op=esiti: restituisce gli esiti (cifrati) dal momento "since" */
+   - POST esito: conserva l'esito cifrato nel foglio "myJournal esiti" e, se la tappa ha un numero di richiesta,
+     manda a MAILBOX la mail "MYJOURNAL ESITO <PV> <Utente> <N. richiesta>"
+   - GET ?op=esiti: restituisce gli esiti (cifrati) dal momento "since"
+   Registro RDL_Update: ogni mail porta nel testo la riga MJREG:<base64 di {num,pv,data,utente,esito}>:MJREG
+   che Power Automate legge per creare un elemento nella lista Microsoft "RDL_Update" (sito Sardegna). */
 var TOKEN = 'mj_mAnYNH4XrR3lmo8tV1K3_GLf';
 var MAILBOX = 'r.sanna@argelato.onmicrosoft.com';
 
@@ -20,6 +23,13 @@ function mjSheet_() {
   return ss.getSheets()[0];
 }
 
+/* riga del registro per Power Automate: JSON in base64 (UTF-8), così attraversa l'HTML della mail senza alterazioni */
+function reg_(r) {
+  var o = { num: String(r.num || ''), pv: String(r.pv || ''), data: String(r.data || new Date().toISOString()),
+            utente: String(r.utente || ''), esito: String(r.esito || '') };
+  return 'MJREG:' + Utilities.base64Encode(Utilities.newBlob(JSON.stringify(o)).getBytes()) + ':MJREG';
+}
+
 function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -30,6 +40,15 @@ function doPost(e) {
       var lock = LockService.getScriptLock(); lock.waitLock(20000);
       try { mjSheet_().appendRow([new Date(), String(b.id), Number(b.ts) || 0, String(b.blob)]); }
       finally { lock.releaseLock(); }
+      var r = b.reg;
+      if (r && r.num) {
+        MailApp.sendEmail({
+          to: MAILBOX,
+          subject: ('MYJOURNAL ESITO ' + (r.pv || '') + ' ' + (r.utente || '') + ' ' + r.num).replace(/\s+/g, ' ').trim(),
+          body: 'Esito segnato in myJournal\nRichiesta: ' + r.num + '\nPV: ' + (r.pv || '') + '\nOperaio: ' + (r.utente || '') +
+                '\nEsito: ' + (r.esito || '') + '\n\n' + reg_(r)
+        });
+      }
       return out_({ ok: true, esito: true });
     }
 
@@ -40,11 +59,17 @@ function doPost(e) {
     var att = photos.map(function (p) {
       return Utilities.newBlob(Utilities.base64Decode(p.b64), 'application/pdf', String(p.name || 'documento.pdf'));
     });
+    var kinds = (b.kinds && b.kinds.length) ? b.kinds : photos.map(function (p) {
+      var m = /(DUVRI|RDL)\.pdf$/i.exec(p.name || ''); return m ? m[1].toUpperCase() : 'Documento';
+    });
+    var esito = kinds.join(' e ') + (kinds.length > 1 ? ' inviati' : ' inviato');
     MailApp.sendEmail({
       to: MAILBOX,
       subject: subject,
       body: 'Inviato da myJournal\nPV: ' + (b.siteId || '') + '\nOperaio: ' + (b.name || '') +
-            '\nRichiesta: ' + (b.req || '') + '\nFile: ' + photos.map(function (p) { return p.name; }).join(', '),
+            '\nRichiesta: ' + (b.req || '') + '\nFile: ' + photos.map(function (p) { return p.name; }).join(', ') +
+            '\n\n' + reg_({ num: b.req, pv: b.siteId, utente: b.name, esito: esito,
+                            data: new Date(Number(b.ts) || Date.now()).toISOString() }),
       attachments: att
     });
     return out_({ ok: true });
