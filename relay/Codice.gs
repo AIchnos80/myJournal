@@ -71,8 +71,9 @@ function doPost(e) {
       subject: subject,
       body: 'Inviato da myJournal\nPV: ' + (b.siteId || '') + '\nOperaio: ' + (b.name || '') +
             '\nRichiesta: ' + (b.req || '') + '\nFile: ' + photos.map(function (p) { return p.name; }).join(', ') +
-            '\n\n' + reg_({ num: b.req, pv: b.siteId, utente: b.name, esito: esito,
-                            data: new Date(Number(b.ts) || Date.now()).toISOString() }),
+            '\nDocumenti: ' + esito,
+      // niente riga MJREG: i documenti non scrivono nel registro RDL_Update, dove l'Esito è solo quello scelto con "Aggiorna"
+      // (l'archiviazione dei PDF in _DA CHIUDERE SIEBEL resta, perché la fa il flusso sugli allegati)
       attachments: att
     });
     return out_({ ok: true });
