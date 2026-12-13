@@ -202,7 +202,7 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
       ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}${altBtn(t,i)}
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
-      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">Foto DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">Foto RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
+      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">+ DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">+ RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
   return`<section class="band">${pick}<div class="head"><div><h1>${esc(o.nome)}</h1><p class="mut" style="margin:4px 0 0">${esc(fDL(d))}${mz?' · mezzo '+esc(mz):''} · <a href="#" data-act="logout">non sei tu?</a></p></div>${nav}</div>
   ${a?`<div class="alert">${esc(a.tipo||'Assente')} in questa data.</div>`:''}${range?`<div class="alert">Questa data è fuori dal periodo pubblicato (dal ${esc(fDT(S.data.from))} al ${esc(fDT(S.data.to))}).</div>`:''}
   <div class="card">${L.length?`<ol class="stops">${items}</ol>`:'<p class="mut" style="margin:0">Nessuna attività programmata per questa data.</p>'}
@@ -238,7 +238,7 @@ function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fo
     ${s.c?`<div style="margin-top:6px">${tag(s.l,s.c)}</div>`:''}</div>
     <div class="card doc"><h2 style="margin:0">📑 Documenti firmati per la chiusura</h2>
     <div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>
-    <div class="docs2"><button data-act="scAdd" data-k="DUVRI">📷 ${nD?'DUVRI · pag. '+(nD+1):'Foto DUVRI'}</button><button data-act="scAdd" data-k="RDL">📷 ${nR?'RDL · pag. '+(nR+1):'Foto RDL'}</button></div>
+    <div class="docs2"><button data-act="scAdd" data-k="DUVRI">📷 ${nD?'DUVRI · pag. '+(nD+1):'+ DUVRI'}</button><button data-act="scAdd" data-k="RDL">📷 ${nR?'RDL · pag. '+(nR+1):'+ RDL'}</button></div>
     ${pages?`<div class="thumbs">${pages}</div>`:''}
     ${t.id?`<button class="pri big" data-act="detEsito">Aggiorna stato intervento</button>${nD||nR?`<p class="mut" style="margin:6px 0 0">${esc(nD&&nR?'DUVRI e RDL partono':nD?'Il DUVRI parte (manca RDL)':'La RDL parte (manca DUVRI)')} dopo «Aggiorna»</p>`:''}`:nD||nR?`<button class="pri big" data-act="scSend" data-k="ALL">${send}</button>`:''}
     <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
