@@ -3,7 +3,7 @@
    - POST esito: conserva l'esito cifrato nel foglio "myJournal esiti" e, se la tappa ha un numero di richiesta,
      manda a MAILBOX la mail "MYJOURNAL ESITO <PV> <Utente> <N. richiesta>"
    - GET ?op=esiti: restituisce gli esiti (cifrati) dal momento "since"
-   Registro RDL_Update: ogni mail porta nel testo la riga MJREG:<base64 di {num,pv,data,utente,esito}>:MJREG
+   Registro RDL_Update: ogni mail porta nel testo la riga MJREG:<base64 di {num,pv,data,utente,esito,note}>:MJREG
    che Power Automate legge per creare un elemento nella lista Microsoft "RDL_Update" (sito Sardegna). */
 var TOKEN = 'mj_mAnYNH4XrR3lmo8tV1K3_GLf';
 var MAILBOX = 'r.sanna@argelato.onmicrosoft.com';
@@ -27,7 +27,7 @@ function mjSheet_() {
 /* riga del registro per Power Automate: JSON in base64 (UTF-8), così attraversa l'HTML della mail senza alterazioni */
 function reg_(r) {
   var o = { num: String(r.num || ''), pv: String(r.pv || ''), data: String(r.data || new Date().toISOString()),
-            utente: String(r.utente || ''), esito: String(r.esito || '') };
+            utente: String(r.utente || ''), esito: String(r.esito || ''), note: String(r.note || '') };
   return 'MJREG:' + Utilities.base64Encode(Utilities.newBlob(JSON.stringify(o)).getBytes()) + ':MJREG';
 }
 
@@ -48,7 +48,7 @@ function doPost(e) {
           name: SENDER_NAME,
           subject: ('MYJOURNAL ESITO ' + (r.pv || '') + ' ' + (r.utente || '') + ' ' + r.num).replace(/\s+/g, ' ').trim(),
           body: 'Esito segnato in myJournal\nRichiesta: ' + r.num + '\nPV: ' + (r.pv || '') + '\nOperaio: ' + (r.utente || '') +
-                '\nEsito: ' + (r.esito || '') + '\n\n' + reg_(r)
+                '\nEsito: ' + (r.esito || '') + (r.note ? '\nNote: ' + r.note : '') + '\n\n' + reg_(r)
         });
       }
       return out_({ ok: true, esito: true });
