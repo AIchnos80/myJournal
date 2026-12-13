@@ -157,7 +157,8 @@ async function unlockStored(){const k=LS.get('mj_key');if(!k||!S.env)return fals
 /* ---------- utilità del giorno ---------- */
 const opN=id=>(S.data.ops.find(o=>o.id===id)||{}).nome||'—';
 const dayOf=(d,op)=>((S.data.days||{})[d]||{})[op]||null;
-const stopsOf=(d,op)=>(dayOf(d,op)?.t||[]);
+/* tappe del giorno + richieste prese in carico da questo telefono non ancora pubblicate dal Programma */
+const stopsOf=(d,op)=>{const L=(dayOf(d,op)?.t||[]).slice();for(const e of Object.values(PRL())){if(e.op!==op||e.data!==d||!e.it||L.some(x=>x.ref===e.ref))continue;if(S.data&&mpOf(S.data,e.ref)>=e.ts)continue;L.push(presaStop(e.it,e))}return L};
 const absent=(op,d)=>(S.data.ass||[]).find(a=>a.op===op&&a.dal<=d&&(a.al||a.dal)>=d);
 function scad(s){if(!s)return{c:'',l:''};const t=new Date(String(s).length===10?s+'T23:59':s);const h=(t-new Date())/36e5;
   if(isNaN(h))return{c:'',l:String(s)};if(h<0)return{c:'late',l:'Scaduta '+fDT(s)};if(h<24)return{c:'hot',l:'Scade '+fDT(s)};if(h<72)return{c:'warm',l:'Scade '+fDT(s)};return{c:'',l:'Scade '+fDT(s)}}
@@ -193,10 +194,10 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   const pick=isAdmin()?`<label style="margin:0 0 12px;max-width:360px">Operaio<select id="sOp"><option value="">— scegli —</option>${S.data.ops.map(x=>`<option value="${esc(x.id)}" ${x.id===op?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:'';
   const nav=`<div class="dn"><button data-act="day" data-d="-1" aria-label="Giorno prima">‹</button><input type="date" id="dsel" value="${esc(d)}" aria-label="Data" style="width:auto"><button data-act="day" data-d="1" aria-label="Giorno dopo">›</button><button data-act="setday" data-v="${today()}">Oggi</button></div>`;
   if(!o)return`<section class="band">${pick}<h1>${esc(S.user)}</h1><p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'} · <a href="#" data-act="logout">esci</a></p></section>`;
-  const day=dayOf(d,op);const L=day?.t||[];const a=absent(op,d);const mz=day?.mz||o.mz||'';
+  const day=dayOf(d,op);const L=stopsOf(d,op);const a=absent(op,d);const mz=day?.mz||o.mz||'';
   const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
   const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
-    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}
+    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}${t.presa?' '+tag('Presa in carico','warm'):''}
       <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
       ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
@@ -286,7 +287,7 @@ function openEsito(t){if(!t||!t.id)return;ESIT=t;const E=esEff(t);
 function closeModal(){$('#modal').hidden=true;ESIT=null}
 document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.preventDefault();const t=ESIT;if(!t)return;const v=Object.fromEntries(new FormData(e.target).entries());const b=$('#eOk');b.disabled=true;
   try{const X=EX.find(x=>x[0]===v.ex)||EX[0];
-    const E={id:t.id,op:S.op,data:S.date,tipo:t.tipo||'',ex:X[0],stato:X[2],esito:X[3],oraI:'',oraF:nowHM(),note:(v.note||'').trim(),user:S.user,ts:Date.now()};
+    const E={id:t.id,ref:t.ref||'',op:S.op,data:S.date,tipo:t.tipo||'',ex:X[0],stato:X[2],esito:X[3],oraI:'',oraF:nowHM(),note:(v.note||'').trim(),user:S.user,ts:Date.now()};
     if(!S.key)throw new Error('Rientra in myJournal');const blob=await encJ(E,S.key);
     const all=ESL();all[t.id]={...E,sent:0};LS.set('mj_es',JSON.stringify(all));
     const reg=t.num?{num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),note:E.note,data:new Date(E.ts).toISOString()}:null;
@@ -294,10 +295,46 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.
     closeModal();render();
     /* aperto dalla scheda richiesta: dopo l'esito partono anche DUVRI e RDL fotografati */
     if(DET&&DET===t&&(SCAN.DUVRI.length||SCAN.RDL.length)){toast('Esito salvato, preparo i documenti…',3000);updPending();processQueue();await scSend('ALL',null)}
-    else{toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}}
+    else{toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}
+    const AL=altrePV(t);if(AL.length)openAltre(t,AL)}
   catch(x){$('#eErr').textContent=x.message||String(x);b.disabled=false}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+/* ---------- altre richieste sullo stesso PV e presa in carico ----------
+   dopo "Aggiorna" l'operaio vede le richieste dello stesso PV non assegnate o assegnate ad altri e può prenderle in carico:
+   la presa parte cifrata come un esito; il Programma Lavori la applica con "Pubblica su myJournal" (riassegna a lui, nel giorno scelto) */
+const PRL=()=>{try{return JSON.parse(LS.get('mj_presa')||'{}')}catch(e){return{}}};
+const presaStop=(it,e)=>({...it,id:'pref:'+e.ref+':'+e.op,ref:e.ref,st:'programmato',es:'',ex:'',oraI:'',oraF:'',nota:'',agg:0,chz:false,presa:1});
+/* ultima presa in carico già applicata dal Programma per quella richiesta */
+function mpOf(d,ref){let m=0;for(const x of d.free||[])if(x.ref===ref)m=Math.max(m,x.mp||0);for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(x.ref===ref)m=Math.max(m,x.mp||0);return m}
+const opNome=id=>(S.data.ops.find(o=>o.id===id)||{}).nome||id;
+function altrePV(t){if(!t||!t.pv||!S.data)return[];const P=PRL();const mine=new Set(stopsOf(S.date,S.op).map(x=>x.ref).filter(Boolean));
+  const same=x=>x&&x.ref&&x.pv===t.pv&&(x.fonte||'')===(t.fonte||'')&&x.ref!==t.ref&&!mine.has(x.ref)&&!x.chz&&!P[x.ref];const out=new Map();
+  for(const x of S.data.free||[])if(same(x))out.set(x.ref,{it:x,chi:''});
+  for(const d of Object.keys(S.data.days||{}).sort()){if(d<S.date)continue;for(const[op,O]of Object.entries(S.data.days[d])){if(op===S.op)continue;
+    for(const x of O.t||[])if(same(x)&&(x.st||'programmato')==='programmato'&&!out.has(x.ref))out.set(x.ref,{it:x,chi:opNome(op)+' · '+fDT(d)})}}
+  return[...out.values()]}
+let ALT=null;const presaDay=()=>S.date<today()?today():S.date;
+function openAltre(t,L){ALT=L;const nA=L.filter(x=>!x.chi).length;
+  $('#mbox').innerHTML=`<h2>Altre richieste sul PV ${esc(t.pv)}</h2><p class="mut">${nA?nA+' non assegnat'+(nA>1?'e':'a'):''}${nA&&L.length>nA?' e ':''}${L.length>nA?(L.length-nA)+' assegnat'+(L.length-nA>1?'e':'a')+' ad altri':''}. Se le prendi in carico entrano nel tuo giro di ${esc(fDL(presaDay()))}.</p>
+  ${L.map(({it,chi},i)=>{const TP=ttlParts(it);return`<div class="card" style="margin:10px 0 0;padding:12px"><b>${esc(TP[0])}</b>${it.prog?' '+tag('Programmata','prg'):''}
+    <div style="margin:4px 0">${tag(chi?'Assegnata a '+chi:'Non assegnata',chi?'warm':'red')}</div>${it.descr||TP[1]?`<div class="d">${esc(it.descr||TP[1])}</div>`:''}${it.scad?`<div class="mut">Scade ${esc(fDT(it.scad))}</div>`:''}
+    <div class="acts" style="margin-top:8px"><button class="pri" data-act="presa" data-i="${i}">Prendi in carico</button></div></div>`}).join('')}
+  <div class="mact"><button type="button" data-act="mclose">Chiudi</button></div>`;
+  $('#modal').hidden=false}
+async function doPresa(i,b){const x=ALT&&ALT[i];if(!x||b.disabled)return;b.disabled=true;
+  try{if(!S.key)throw new Error('Rientra in myJournal');const it=x.it;const e={k:'presa',id:'presa:'+it.ref,ref:it.ref,num:String(it.num||''),op:S.op,data:presaDay(),user:S.user,ts:Date.now()};
+    const blob=await encJ(e,S.key);const P=PRL();P[it.ref]={...e,it};LS.set('mj_presa',JSON.stringify(P));
+    const reg=it.num?{num:String(it.num),pv:it.pv||'',utente:S.user,esito:'Presa in carico',note:x.chi?'Era assegnata a '+x.chi:'Era non assegnata',data:new Date(e.ts).toISOString()}:null;
+    await qAdd({kind:'esito',id:e.id,ts:e.ts,blob,reg,req:it.num||'',subject:'',kinds:[]});
+    b.textContent='✓ Presa in carico';render();if(DET)renderDet();toast('Presa in carico: la trovi nel tuo giro',3000);updPending();processQueue()}
+  catch(err){b.disabled=false;toast(err.message||String(err),4500)}}
+/* in pubblicazione: le prese in carico arrivate spostano subito la tappa, così tutti la vedono già riassegnata */
+function presaInto(d,L){for(const e of L.filter(e=>e&&e.k==='presa'&&e.ref&&e.op&&e.data).sort((a,b)=>a.ts-b.ts)){if(mpOf(d,e.ref)>=e.ts)continue;
+  let it=(d.free||[]).find(x=>x.ref===e.ref);if(!it)for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(!it&&x.ref===e.ref)it=x;if(!it)continue;
+  d.free=(d.free||[]).filter(x=>x.ref!==e.ref);
+  for(const D of Object.values(d.days||{}))for(const[op,O]of Object.entries(D))if(op!==e.op)O.t=(O.t||[]).filter(x=>!(x.ref===e.ref&&(x.st||'programmato')==='programmato'));
+  const D=d.days[e.data]=d.days[e.data]||{};const O=D[e.op]=D[e.op]||{t:[]};if(!O.t.some(x=>x.ref===e.ref))O.t.push(presaStop(it,e))}}
 /* ufficio: legge dal relay gli esiti arrivati (ultimi 40 giorni), li decifra e tiene il più recente per tappa */
 async function fetchEsiti(){const out={};try{const r=await fetch(RELAY_URL+'?app=myjournal&op=esiti&token='+encodeURIComponent(RELAY_TOKEN)+'&since='+(Date.now()-40*864e5),{cache:'no-store'});const j=await r.json();
     if(j&&j.ok)for(const x of j.list||[]){try{const e=await decJ(x.blob,S.key);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}}catch(e){}return Object.values(out)}
@@ -359,7 +396,7 @@ if(PUB.on){addEventListener('message',pubMsg);let k=0;const ping=setInterval(()=
   if(!window.opener){if(++k>3){clearInterval(ping);PUB.state='noopener';render()}return}try{window.opener.postMessage({type:'mj-ready'},'*')}catch(e){}},700)}
 async function autoPub(){if(!PUB.data)return;if(!S.key){render();return}const tok=LS.get('mj_gh');if(!tok){PUB.state='token';render();return}
   PUB.state='busy';PUB.msg='';render();
-  if(!PUB.esiti){PUB.esiti=await fetchEsiti();esitiInto(PUB.data,PUB.esiti)}
+  if(!PUB.esiti){PUB.esiti=await fetchEsiti();presaInto(PUB.data,PUB.esiti);esitiInto(PUB.data,PUB.esiti)}
   try{const env=await encryptData(PUB.data,S.key);await ghPut(JSON.stringify(env),tok);S.env=env;S.data=PUB.data;PUB.state='done';render();pubReply({ok:true,n:pubN(PUB.data),esiti:PUB.esiti})}
   catch(e){const m=e.message||String(e);if(/GitHub: 40[13]/.test(m)){LS.set('mj_gh',null);PUB.state='token';PUB.msg='Il token GitHub è scaduto o non è più valido: inseriscine uno nuovo.'}
     else{PUB.state='err';PUB.msg=m;pubReply({ok:false,error:m,esiti:PUB.esiti||[]})}render()}}
@@ -383,7 +420,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'logout':e.preventDefault();LS.set('mj_key',null);LS.set('mj_op',null);S.data=null;S.key=null;S.op='';render();break;
   case'reload':e.preventDefault();refresh(true);break;
   case'det':{const t=stopsOf(S.date,S.op)[+b.dataset.i];if(t)openDet(t,b.dataset.k);break}
-  case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'mclose':closeModal();break;
+  case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'presa':doPresa(+b.dataset.i,b);break;case'mclose':closeModal();break;
   case'scAdd':scPick(b.dataset.k);break;
   case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
   case'scSend':scSend(b.dataset.k,b);break;case'detEsito':openEsito(DET);break;
