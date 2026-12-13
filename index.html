@@ -232,7 +232,7 @@ function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fo
     <div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>
     <div class="docs2"><button data-act="scAdd" data-k="DUVRI">📷 ${nD?'DUVRI · pag. '+(nD+1):'Foto DUVRI'}</button><button data-act="scAdd" data-k="RDL">📷 ${nR?'RDL · pag. '+(nR+1):'Foto RDL'}</button></div>
     ${pages?`<div class="thumbs">${pages}</div>`:''}
-    ${nD||nR?`<button class="pri big" data-act="scSend" data-k="ALL">${send}</button>`:''}
+    ${t.id?`<button class="pri big" data-act="detEsito">Aggiorna stato intervento</button>${nD||nR?`<p class="mut" style="margin:6px 0 0">${esc(nD&&nR?'DUVRI e RDL partono':nD?'Il DUVRI parte (manca RDL)':'La RDL parte (manca DUVRI)')} dopo «Aggiorna»</p>`:''}`:nD||nR?`<button class="pri big" data-act="scSend" data-k="ALL">${send}</button>`:''}
     <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
 const subjectOf=t=>`${PREFIX} ${t.pv||''} ${S.user} ${t.num}`.replace(/\s+/g,' ').trim();
 /* titolo tappa: in grassetto solo il numero richiesta (es. "AM 2684555775C0027"), il resto va sotto */
@@ -274,7 +274,7 @@ function openEsito(t){if(!t||!t.id)return;ESIT=t;const E=esEff(t);
   $('#mbox').innerHTML=`<form id="fEsito"><h2>Esito intervento ${esc(t.tit)}</h2>
   ${selH('Com\'è andata','ex',EX.map(x=>[x[0],x[1]]),exOf(E)||'concluso')}
   <label>Note per l'ufficio (materiale usato, cosa manca…)<textarea name="note" rows="3">${esc(E.note||'')}</textarea></label>
-  <p class="err" id="eErr"></p><div class="mact"><button type="button" data-act="mclose">Annulla</button><button class="pri" id="eOk">Aggiorna intervento</button></div></form>`;
+  <p class="err" id="eErr"></p><div class="mact"><button type="button" data-act="mclose">Annulla</button><button class="pri" id="eOk">Aggiorna</button></div></form>`;
   $('#modal').hidden=false;setTimeout(()=>$('#mbox select')?.focus(),30)}
 function closeModal(){$('#modal').hidden=true;ESIT=null}
 document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.preventDefault();const t=ESIT;if(!t)return;const v=Object.fromEntries(new FormData(e.target).entries());const b=$('#eOk');b.disabled=true;
@@ -284,7 +284,10 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.
     const all=ESL();all[t.id]={...E,sent:0};LS.set('mj_es',JSON.stringify(all));
     const reg=t.num?{num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),note:E.note,data:new Date(E.ts).toISOString()}:null;
     await qAdd({kind:'esito',id:t.id,ts:E.ts,blob,reg,req:t.num||'',subject:'',kinds:[]});
-    closeModal();render();toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}
+    closeModal();render();
+    /* aperto dalla scheda richiesta: dopo l'esito partono anche DUVRI e RDL fotografati */
+    if(DET&&DET===t&&(SCAN.DUVRI.length||SCAN.RDL.length)){toast('Esito salvato, preparo i documenti…',3000);updPending();processQueue();await scSend('ALL',null)}
+    else{toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}}
   catch(x){$('#eErr').textContent=x.message||String(x);b.disabled=false}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
@@ -376,7 +379,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'mclose':closeModal();break;
   case'scAdd':scPick(b.dataset.k);break;
   case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
-  case'scSend':scSend(b.dataset.k,b);break;
+  case'scSend':scSend(b.dataset.k,b);break;case'detEsito':openEsito(DET);break;
   case'pub':doPublish(false);break;case'pubTok':{const t=($('#iTok2')?.value||'').trim();if(!t){toast('Incolla il token GitHub');break}LS.set('mj_gh',t);PUB.msg='';autoPub();break}case'pubRetry':autoPub();break;case'pubClose':window.close();break;case'pubExit':PUB.on=false;history.replaceState(null,'',location.pathname);render();break;case'pubDl':doPublish(true);break;case'back':S.view='day';render();break}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='dsel'&&t.value){S.date=t.value;render()}else if(t.id==='sOp'){S.op=t.value;LS.set('mj_op',S.op);render()}});
 $('#btnAdm').onclick=()=>{S.view=S.view==='admin'?'day':'admin';render()};
