@@ -29,6 +29,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",sys
 .top{background:var(--red);color:#fff;padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
 .top b{font-size:18px}.top small{opacity:.85}.top .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
 .top button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;min-height:34px;font-size:14px}
+.top .sp{align-self:flex-start}.topName{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:700;color:#fff;margin-top:4px;text-wrap:balance}
 .band{padding:clamp(16px,2.5vw,32px) max(3vw,14px);max-width:1100px;margin:0 auto}
 h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}h2{font-size:19px;margin:0 0 10px}
 .mut{color:var(--mut);font-size:14px}.err{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0 0}
@@ -92,7 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;b
 </style>
 </head>
 <body>
-<div class="top"><div><b>myJournal</b> <small>Argelato · Sede Sardegna</small></div><div class="sp"><button id="btnQ" hidden></button><button id="btnAdm" hidden>Aggiorna dati</button></div></div>
+<div class="top"><div><b>myJournal</b> <small>Argelato</small><div id="topName" class="topName" hidden></div></div><div class="sp"><button id="btnQ" hidden></button><button id="btnAdm" class="ico" hidden aria-label="Aggiorna dati" title="Aggiorna dati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button id="btnUser" class="ico" hidden aria-label="Non sei tu? Cambia utente" title="Non sei tu? Cambia utente" data-act="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div></div>
 <main id="view"><section class="band"><p class="mut">Caricamento…</p></section></main>
 
 <div id="pDet" role="dialog" aria-modal="true" aria-label="Dettaglio intervento">
@@ -176,7 +177,8 @@ const SENT=()=>{try{return JSON.parse(LS.get('mj_sent')||'{}')}catch(e){return{}
 const sentTag=(n,k)=>{const v=SENT()[n+'|'+k];if(!v)return'';const d=new Date(v);return tag(`${k} inviato ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`,'ok')};
 
 /* ---------- viste ---------- */
-function render(){const v=$('#view');$('#btnAdm').hidden=!(S.data&&isAdmin());
+function render(){const v=$('#view');$('#btnAdm').hidden=!(S.data&&isAdmin());$('#btnUser').hidden=!S.data;
+  {const tn=$('#topName'),o=S.data&&S.data.ops.find(x=>x.id===S.op);const nm=!S.data?'':(S.view!=='admin'&&!PUB.on&&o)?o.nome:S.user;tn.textContent=nm;tn.hidden=!nm}
   if(!S.data){v.innerHTML=loginHTML();setTimeout(()=>$('#iNome')?.focus(),30);return}
   v.innerHTML=PUB.on?pubHTML():S.view==='admin'&&isAdmin()?adminHTML():dayHTML()}
 function loginHTML(){const u=S.user.split(' ');
@@ -193,7 +195,7 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   const range=S.data.from&&S.data.to&&(d<S.data.from||d>S.data.to);
   const pick=isAdmin()?`<label style="margin:0 0 12px;max-width:360px">Operaio<select id="sOp"><option value="">— scegli —</option>${S.data.ops.map(x=>`<option value="${esc(x.id)}" ${x.id===op?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:'';
   const nav=`<div class="dn"><button data-act="day" data-d="-1" aria-label="Giorno prima">‹</button><input type="date" id="dsel" value="${esc(d)}" aria-label="Data" style="width:auto"><button data-act="day" data-d="1" aria-label="Giorno dopo">›</button><button data-act="setday" data-v="${today()}">Oggi</button></div>`;
-  if(!o)return`<section class="band">${pick}<h1>${esc(S.user)}</h1><p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'} · <a href="#" data-act="logout">esci</a></p></section>`;
+  if(!o)return`<section class="band">${pick}<p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'}</p></section>`;
   const day=dayOf(d,op);const L=stopsOf(d,op);const a=absent(op,d);const mz=day?.mz||o.mz||'';
   const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
   const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
@@ -203,7 +205,7 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
       <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">+ DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">+ RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
-  return`<section class="band">${pick}<div class="head"><div><h1>${esc(o.nome)}</h1><p class="mut" style="margin:4px 0 0">${esc(fDL(d))}${mz?' · mezzo '+esc(mz):''} · <a href="#" data-act="logout">non sei tu?</a></p></div>${nav}</div>
+  return`<section class="band">${pick}<div class="head">${nav}</div>
   ${a?`<div class="alert">${esc(a.tipo||'Assente')} in questa data.</div>`:''}${range?`<div class="alert">Questa data è fuori dal periodo pubblicato (dal ${esc(fDT(S.data.from))} al ${esc(fDT(S.data.to))}).</div>`:''}
   <div class="card">${L.length?`<ol class="stops">${items}</ol>`:'<p class="mut" style="margin:0">Nessuna attività programmata per questa data.</p>'}
   ${url?`<div class="foot"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Apri tutto il giro su Google Maps</a><span class="mut">${Math.round(kmRoute(pts))} km stimati</span></div>`:''}</div>
