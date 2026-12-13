@@ -107,7 +107,7 @@ const PREFIX='MYJOURNAL';
 // relay proprio di myJournal (progetto Apps Script "myJournal relay" di rsanna.argelato@gmail.com), separato da quello di PhotoSurvey
 const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
 const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
-const SCAN_JS='../photosurvey/scan.js?v=5';
+const SCAN_JS='./scan.js?v=6';
 const DATA_URL='data.enc.json';
 const GH={owner:'AIchnos80',repo:'myJournal',path:'data.enc.json',branch:'main'};
 const ADMINS=['Raffaello Sanna','Claudio Sanna','Gianmarco Sanna','Fabrizio Lampis']; // possono aggiornare i dati e vedere tutti gli operai
@@ -188,13 +188,13 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   if(!o)return`<section class="band">${pick}<h1>${esc(S.user)}</h1><p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'} · <a href="#" data-act="logout">esci</a></p></section>`;
   const day=dayOf(d,op);const L=day?.t||[];const a=absent(op,d);const mz=day?.mz||o.mz||'';
   const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
-  const items=L.map((t,i)=>{const s=scad(t.scad);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
-    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(t.tit)}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}
+  const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
+    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}
       <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
-      ${t.descr?`<div class="d">${esc(t.descr)}</div>`:''}
-      ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${tag(st==='fatto'?'Fatto':'Non fatto',st==='fatto'?'ok':'red')}${E.esito&&ES_CH[E.esito]?' '+tag(ES_CH[E.esito],E.esito==='extra'?'warm':''):''} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
+      ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}
+      ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
-      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">Foto DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">Foto RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">${st==='programmato'?'Segna esito':'Modifica esito'}</button>`:''}</div></div></li>`}).join('');
+      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">Foto DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">Foto RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
   return`<section class="band">${pick}<div class="head"><div><h1>${esc(o.nome)}</h1><p class="mut" style="margin:4px 0 0">${esc(fDL(d))}${mz?' · mezzo '+esc(mz):''} · <a href="#" data-act="logout">non sei tu?</a></p></div>${nav}</div>
   ${a?`<div class="alert">${esc(a.tipo||'Assente')} in questa data.</div>`:''}${range?`<div class="alert">Questa data è fuori dal periodo pubblicato (dal ${esc(fDT(S.data.from))} al ${esc(fDT(S.data.to))}).</div>`:''}
   <div class="card">${L.length?`<ol class="stops">${items}</ol>`:'<p class="mut" style="margin:0">Nessuna attività programmata per questa data.</p>'}
@@ -235,6 +235,8 @@ function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fo
     ${nD||nR?`<button class="pri big" data-act="scSend" data-k="ALL">${send}</button>`:''}
     <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
 const subjectOf=t=>`${PREFIX} ${t.pv||''} ${S.user} ${t.num}`.replace(/\s+/g,' ').trim();
+/* titolo tappa: in grassetto solo il numero richiesta (es. "AM 2684555775C0027"), il resto va sotto */
+function ttlParts(t){const x=t.tit||'';if(!t.num||!x.includes(t.num))return[x,''];const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&m[1].includes(t.num)?[m[1],m[2]]:[x,'']}
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('modulo foto non disponibile: serve la rete'));document.head.appendChild(s)})}
 async function scPick(k){try{if(!window.Scan)await loadScript(SCAN_JS);const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`);if(!f)return;
     const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`);if(b){SCAN[k].push({blob:b,url:URL.createObjectURL(b)});renderDet()}}
@@ -249,33 +251,38 @@ async function scSend(kind,btn){const t=DET;if(!t)return;const ks=(kind==='ALL'?
   catch(err){toast('PDF non creato: '+(err.message||err),4500);renderDet()}}
 function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
 
-/* ---------- Segna esito (stesse scelte del Programma Lavori) ----------
+/* ---------- Aggiorna stato intervento (mappato sulle scelte del Programma Lavori) ----------
    l'esito resta sul telefono e parte cifrato verso il relay; il Programma Lavori lo riceve con "Pubblica su myJournal"
    e lo segna come il suo "Segna esito" (tappa, compagni di squadra, stato della chiamata) */
 const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const ES_CH={risolto:'Risolta',extra:'Serve extra',ripassare:'Da ripassare'};
+/* "Aggiorna stato intervento": 4 scelte; ognuna è salvata anche come stato/esito che il Programma Lavori già conosce */
+const EX=[['concluso','Conclusa positivamente','fatto','risolto','ok'],['riprendere','Da riprendere e concludere','non_fatto','ripassare','warm'],
+  ['squadra','Serve una squadra','non_fatto','ripassare','red'],['gestore','Risolta dal gestore','fatto','risolto','ok']];
+const exOf=E=>E.ex&&EX.find(x=>x[0]===E.ex)?E.ex:(E.stato==='fatto'?'concluso':E.stato==='non_fatto'?'riprendere':'');
+const exLbl=k=>(EX.find(x=>x[0]===k)||[])[1]||'';
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 /* testo dell'esito per il registro RDL_Update (Microsoft List) */
-const esLbl=E=>E.stato==='programmato'?'Ancora da fare':(E.stato==='fatto'?'Fatto':'Non fatto')+(E.esito?' – '+({risolto:'Risolta, si può chiudere',extra:'Serve preventivo extra',ripassare:'Da ripassare'}[E.esito]||E.esito):'');
+const esLbl=E=>E.ex&&exLbl(E.ex)?exLbl(E.ex):E.stato==='programmato'?'Ancora da fare':(E.stato==='fatto'?'Fatto':'Non fatto')+(E.esito?' – '+({risolto:'Risolta, si può chiudere',extra:'Serve preventivo extra',ripassare:'Da ripassare'}[E.esito]||E.esito):'');
 const ESL=()=>{try{return JSON.parse(LS.get('mj_es')||'{}')}catch(e){return{}}};
-function esEff(t){const L=t.id?ESL()[t.id]:null;if(L&&(!t.agg||L.ts>t.agg))return{...L,local:1};return{stato:t.st||'programmato',esito:t.es||'',oraI:t.oraI||'',oraF:t.oraF||'',note:t.nota||''}}
+function esEff(t){const L=t.id?ESL()[t.id]:null;if(L&&(!t.agg||L.ts>t.agg))return{...L,local:1};return{stato:t.st||'programmato',esito:t.es||'',ex:t.ex||'',oraI:t.oraI||'',oraF:t.oraF||'',note:t.nota||''}}
 async function encJ(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o)));return JSON.stringify({iv:b64e(iv),ct:b64e(ct)})}
 async function decJ(s,key){const e=JSON.parse(s);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct))))}
 const selH=(l,n,o,v)=>`<label>${esc(l)}<select name="${n}">${o.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 let ESIT=null;
 function openEsito(t){if(!t||!t.id)return;ESIT=t;const E=esEff(t);
-  $('#mbox').innerHTML=`<form id="fEsito"><h2>Esito: ${esc(t.tit)}</h2>
-  ${selH('Com\'è andata','stato',[['fatto','Fatto'],['non_fatto','Non fatto'],['programmato','Ancora da fare']],E.stato==='programmato'?'fatto':E.stato)}
-  ${t.tipo==='chiamata'?selH('La chiamata','esito',[['risolto','Risolta, si può chiudere'],['extra','Non risolta: serve preventivo extra'],['ripassare','Da ripassare / da riprogrammare']],E.esito||'risolto'):''}
-  <div class="row"><label>Ora inizio<input type="time" name="oraI" value="${esc(E.oraI||'')}"></label><label>Ora fine<input type="time" name="oraF" value="${esc(E.oraF||'')}"></label></div>
+  $('#mbox').innerHTML=`<form id="fEsito"><h2>Esito intervento ${esc(t.tit)}</h2>
+  ${selH('Com\'è andata','ex',EX.map(x=>[x[0],x[1]]),exOf(E)||'concluso')}
   <label>Note per l'ufficio (materiale usato, cosa manca…)<textarea name="note" rows="3">${esc(E.note||'')}</textarea></label>
-  <p class="err" id="eErr"></p><div class="mact"><button type="button" data-act="mclose">Annulla</button><button class="pri" id="eOk">Salva</button></div></form>`;
+  <p class="err" id="eErr"></p><div class="mact"><button type="button" data-act="mclose">Annulla</button><button class="pri" id="eOk">Aggiorna intervento</button></div></form>`;
   $('#modal').hidden=false;setTimeout(()=>$('#mbox select')?.focus(),30)}
 function closeModal(){$('#modal').hidden=true;ESIT=null}
 document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.preventDefault();const t=ESIT;if(!t)return;const v=Object.fromEntries(new FormData(e.target).entries());const b=$('#eOk');b.disabled=true;
-  try{const E={id:t.id,op:S.op,data:S.date,tipo:t.tipo||'',stato:v.stato,esito:t.tipo==='chiamata'?(v.esito||''):'',oraI:v.oraI||'',oraF:v.oraF||'',note:(v.note||'').trim(),user:S.user,ts:Date.now()};
+  try{const X=EX.find(x=>x[0]===v.ex)||EX[0];
+    const E={id:t.id,op:S.op,data:S.date,tipo:t.tipo||'',ex:X[0],stato:X[2],esito:X[3],oraI:'',oraF:nowHM(),note:(v.note||'').trim(),user:S.user,ts:Date.now()};
     if(!S.key)throw new Error('Rientra in myJournal');const blob=await encJ(E,S.key);
     const all=ESL();all[t.id]={...E,sent:0};LS.set('mj_es',JSON.stringify(all));
-    const reg=t.num?{num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),data:new Date(E.ts).toISOString()}:null;
+    const reg=t.num?{num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),note:E.note,data:new Date(E.ts).toISOString()}:null;
     await qAdd({kind:'esito',id:t.id,ts:E.ts,blob,reg,req:t.num||'',subject:'',kinds:[]});
     closeModal();render();toast('Esito salvato: lo invio all\'ufficio',3000);updPending();processQueue()}
   catch(x){$('#eErr').textContent=x.message||String(x);b.disabled=false}});
@@ -284,7 +291,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 /* ufficio: legge dal relay gli esiti arrivati (ultimi 40 giorni), li decifra e tiene il più recente per tappa */
 async function fetchEsiti(){const out={};try{const r=await fetch(RELAY_URL+'?app=myjournal&op=esiti&token='+encodeURIComponent(RELAY_TOKEN)+'&since='+(Date.now()-40*864e5),{cache:'no-store'});const j=await r.json();
     if(j&&j.ok)for(const x of j.list||[]){try{const e=await decJ(x.blob,S.key);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}}catch(e){}return Object.values(out)}
-function esitiInto(d,L){for(const e of L){const t=(((d.days||{})[e.data]||{})[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(x&&(!x.agg||x.agg<e.ts))Object.assign(x,{st:e.stato,es:e.esito,oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts})}}
+function esitiInto(d,L){for(const e of L){const t=(((d.days||{})[e.data]||{})[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(x&&(!x.agg||x.agg<e.ts))Object.assign(x,{st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts})}}
 
 /* ---------- coda di invio (IndexedDB: sopravvive a chiusura dell'app e assenza di rete) ---------- */
 let qdb=null;const memQ=[];
