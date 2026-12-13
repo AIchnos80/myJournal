@@ -53,7 +53,7 @@ ol.stops{list-style:none;margin:0;padding:0}
 .stop.fatto .n{background:var(--ok)}.stop.non_fatto .n{background:var(--red)}
 .stop.prog{background:var(--prgbg)}.stop.prog .n{outline:2px dashed var(--prg);outline-offset:2px}
 .stop.xf{background:var(--xfbg)}.stop.chz{background:var(--okbg)}
-.stop b.t{font-weight:600}.stop .d{font-size:14px;margin:2px 0}
+.stop b.t{font-weight:600}.altpv{display:block;width:100%;text-align:left;margin:6px 0 2px;min-height:0;padding:7px 10px;font-size:14px;font-weight:600;white-space:normal;background:var(--ambbg,#fff1da);color:var(--amb,#9a5a00);border:1px solid currentColor;border-radius:6px}.stop .d{font-size:14px;margin:2px 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sent{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -199,7 +199,7 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
     return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}${t.presa?' '+tag('Presa in carico','warm'):''}
       <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
-      ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}
+      ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}${altBtn(t,i)}
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
       <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">Foto DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">Foto RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
@@ -314,6 +314,9 @@ function altrePV(t){if(!t||!t.pv||!S.data)return[];const P=PRL();const mine=new 
   for(const d of Object.keys(S.data.days||{}).sort()){if(d<S.date)continue;for(const[op,O]of Object.entries(S.data.days[d])){if(op===S.op)continue;
     for(const x of O.t||[])if(same(x)&&(x.st||'programmato')==='programmato'&&!out.has(x.ref))out.set(x.ref,{it:x,chi:opNome(op)+' · '+fDT(d)})}}
   return[...out.values()]}
+/* sulla tappa: avviso con le altre richieste aperte dello stesso PV (non assegnate o di altri), apribile in qualsiasi momento */
+function altBtn(t,i){const AL=altrePV(t);if(!AL.length)return'';const n=AL.filter(x=>!x.chi).length;
+  return`<button class="altpv" data-act="altre" data-i="${i}">📍 Sul PV ${esc(t.pv)} ci sono altre ${AL.length} richieste aperte${n?` (${n} non assegnat${n>1?'e':'a'})`:''} · Vedi</button>`}
 let ALT=null;const presaDay=()=>S.date<today()?today():S.date;
 function openAltre(t,L){ALT=L;const nA=L.filter(x=>!x.chi).length;
   $('#mbox').innerHTML=`<h2>Altre richieste sul PV ${esc(t.pv)}</h2><p class="mut">${nA?nA+' non assegnat'+(nA>1?'e':'a'):''}${nA&&L.length>nA?' e ':''}${L.length>nA?(L.length-nA)+' assegnat'+(L.length-nA>1?'e':'a')+' ad altri':''}. Se le prendi in carico entrano nel tuo giro di ${esc(fDL(presaDay()))}.</p>
@@ -420,7 +423,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'logout':e.preventDefault();LS.set('mj_key',null);LS.set('mj_op',null);S.data=null;S.key=null;S.op='';render();break;
   case'reload':e.preventDefault();refresh(true);break;
   case'det':{const t=stopsOf(S.date,S.op)[+b.dataset.i];if(t)openDet(t,b.dataset.k);break}
-  case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'presa':doPresa(+b.dataset.i,b);break;case'mclose':closeModal();break;
+  case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'presa':doPresa(+b.dataset.i,b);break;case'altre':{const t=stopsOf(S.date,S.op)[+b.dataset.i];const AL=altrePV(t);if(AL.length)openAltre(t,AL);break}case'mclose':closeModal();break;
   case'scAdd':scPick(b.dataset.k);break;
   case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
   case'scSend':scSend(b.dataset.k,b);break;case'detEsito':openEsito(DET);break;
