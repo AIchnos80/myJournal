@@ -83,7 +83,7 @@ ol.stops{list-style:none;margin:0;padding:0}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
 /* icona Naviga e finestra Esito (come nel Programma Lavori) */
-.ico{min-width:42px;padding:6px 10px}.ico svg{width:20px;height:20px;display:block}
+.ico{min-width:42px;padding:6px 10px}.ico.on{background:light-dark(#0d2a4a,#e8e4dc);color:light-dark(#fff,#1a1816);border-color:transparent}.ico svg{width:20px;height:20px;display:block}
 .es{margin-top:6px}.es .mut{font-size:14px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:14px;z-index:60}
 #modal[hidden]{display:none}#mbox{background:var(--panel);border-radius:10px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px}
@@ -198,13 +198,13 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   if(!o)return`<section class="band">${pick}<p class="mut">${isAdmin()?'Scegli l\'operaio di cui vedere la giornata.':'Non risulti tra gli operai del programma.'}</p></section>`;
   const day=dayOf(d,op);const L=stopsOf(d,op);const a=absent(op,d);const mz=day?.mz||o.mz||'';
   const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
-  const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const E=esEff(t),st=E.stato;
+  const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const dk=t.id||t.num||'';const q8=t.fonte==='SB';const showD=can&&(q8||DOCSHOW.has(dk));const E=esEff(t),st=E.stato;
     return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}${t.presa?' '+tag('Presa in carico','warm'):''}
       <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
       ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}${altBtn(t,i)}
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
-      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">+ DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">+ RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
+      <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso la tappa ${i+1}" title="Naviga">${PIN}</a>`:''}${can&&!q8?`<button class="ico${showD?' on':''}" data-act="docs" data-k="${esc(dk)}" aria-pressed="${showD}" aria-label="${showD?'Nascondi':'Mostra'} DUVRI e RDL" title="${showD?'Nascondi':'Mostra'} DUVRI e RDL">${DOC}</button>`:''}${showD?`<button class="pri" data-act="det" data-i="${i}" data-k="DUVRI">+ DUVRI</button><button class="pri" data-act="det" data-i="${i}" data-k="RDL">+ RDL</button>`:''}${t.id?`<button class="pri" data-act="esito" data-i="${i}">Aggiorna stato intervento</button>`:''}</div></div></li>`}).join('');
   return`<section class="band">${pick}<div class="head">${nav}</div>
   ${a?`<div class="alert">${esc(a.tipo||'Assente')} in questa data.</div>`:''}${range?`<div class="alert">Questa data è fuori dal periodo pubblicato (dal ${esc(fDT(S.data.from))} al ${esc(fDT(S.data.to))}).</div>`:''}
   <div class="card">${L.length?`<ol class="stops">${items}</ol>`:'<p class="mut" style="margin:0">Nessuna attività programmata per questa data.</p>'}
@@ -264,6 +264,8 @@ function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onloa
 /* ---------- Aggiorna stato intervento (mappato sulle scelte del Programma Lavori) ----------
    l'esito resta sul telefono e parte cifrato verso il relay; il Programma Lavori lo riceve con "Pubblica su myJournal"
    e lo segna come il suo "Segna esito" (tappa, compagni di squadra, stato della chiamata) */
+var DOCSHOW=new Set();
+const DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
 const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const ES_CH={risolto:'Risolta',extra:'Serve extra',ripassare:'Da ripassare'};
 /* "Aggiorna stato intervento": 4 scelte; ognuna è salvata anche come stato/esito che il Programma Lavori già conosce */
@@ -422,6 +424,7 @@ function pubHTML(){const d=PUB.data,n=d?pubN(d):0,per=d?` dal ${esc(fDT(d.from))
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   switch(a){
   case'day':e.preventDefault();S.date=addD(S.date,+b.dataset.d);render();break;case'setday':S.date=b.dataset.v;render();break;
+  case'docs':{const k=b.dataset.k;DOCSHOW.has(k)?DOCSHOW.delete(k):DOCSHOW.add(k);render();break}
   case'logout':e.preventDefault();LS.set('mj_key',null);LS.set('mj_op',null);S.data=null;S.key=null;S.op='';render();break;
   case'reload':e.preventDefault();refresh(true);break;
   case'det':{const t=stopsOf(S.date,S.op)[+b.dataset.i];if(t)openDet(t,b.dataset.k);break}
