@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c4161c">
+<title>myJournal · Programmazione di oggi</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Schermo TV: programmazione della giornata corrente, senza interazione.
+   Si apre con dailyscreen.html#k=<chiave>; la chiave resta salvata nel browser della TV. */
+:root{--bg:#ebe8e3;--panel:#fff;--ink:#1a1917;--mut:#6a655e;--line:#d6d1c9;--red:#c4161c;--redbg:#fbe7e7;
+--amb:#9a5a00;--ambbg:#fff1da;--ok:#1d7139;--okbg:#e3f4e8;--prg:#5b3f8c;--prgbg:#f1ecf9;--xf:#e0a800;--xfbg:#fff8d9;font-size:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;cursor:none}
+body{background:var(--bg);color:var(--ink);font:1rem/1.35 "Schibsted Grotesk",system-ui,sans-serif;display:flex;flex-direction:column}
+.top{background:var(--red);color:#fff;padding:.7rem 1.6rem;display:flex;align-items:center;gap:1.5rem;flex:none}
+.top .brand b{font-size:1.5rem}.top .brand small{font-size:1.05rem;opacity:.85;margin-left:.35rem}
+.top .day{font-size:2.1rem;font-weight:700;line-height:1.1;text-transform:capitalize}
+.top .clk{margin-left:auto;text-align:right}.top .clk b{display:block;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.top .clk span{font-size:.9rem;opacity:.85}
+#wrap{flex:1;overflow:hidden;position:relative}
+#board{padding:1.1rem 1.6rem;columns:var(--cols,4) 1px;column-gap:1.1rem}
+.op{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 1.1rem;overflow:hidden}
+.op>h2{margin:0;padding:.65rem .9rem .55rem;font-size:1.45rem;line-height:1.15;border-bottom:3px solid var(--red);display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.op>h2 small{font-size:.85rem;font-weight:500;color:var(--mut);white-space:nowrap}
+.op .mz{font-size:.85rem;color:var(--mut);padding:.35rem .9rem 0}
+.op ol{list-style:none;margin:0;padding:.3rem .5rem .5rem}
+.st{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.55rem;padding:.55rem .4rem;border-bottom:1px dashed var(--line);border-radius:6px}
+.st:last-child{border-bottom:0}
+.st .n{width:1.9rem;height:1.9rem;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.95rem}
+.st.fatto .n{background:var(--ok)}.st.non_fatto .n{background:var(--red)}
+.st.prog{background:var(--prgbg)}.st.xf{background:var(--xfbg)}.st.chz,.st.fatto{background:var(--okbg)}
+.st .t{font-weight:700;font-size:1.08rem;line-height:1.2}
+.st .l{color:var(--mut);font-size:.92rem}
+.st .d{font-size:.92rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;padding:.05rem .55rem;border-radius:1rem;background:var(--bg);color:var(--mut);white-space:nowrap}
+.tag.late{background:var(--red);color:#fff}.tag.hot{background:#e2571e;color:#fff}.tag.warm{background:var(--ambbg);color:var(--amb)}
+.tag.ok{background:var(--ok);color:#fff}.tag.red{background:var(--red);color:#fff}.tag.wa{background:var(--amb);color:#fff}
+.tag.prg{background:var(--prg);color:#fff}.tag.xfi{background:var(--xf);color:#3a2b00}
+.empty{padding:.8rem .9rem;color:var(--mut)}
+.rest{break-inside:avoid;color:var(--mut);font-size:.95rem;padding:.2rem .2rem 1rem}
+.msg{margin:12vh auto;max-width:44rem;text-align:center;font-size:1.6rem;color:var(--mut)}
+.msg b{display:block;color:var(--ink);font-size:2.2rem;margin-bottom:.6rem}
+.foot{flex:none;font-size:.85rem;color:var(--mut);padding:.35rem 1.6rem;border-top:1px solid var(--line);display:flex;gap:1rem;justify-content:space-between}
+.foot i{font-style:normal}.foot .warn{color:var(--red);font-weight:600}
+</style>
+</head>
+<body>
+<div class="top"><div class="brand"><b>myJournal</b><small>Argelato</small></div><div class="day" id="day"></div>
+  <div class="clk"><b id="clk">--:--</b><span>Programmazione di oggi</span></div></div>
+<div id="wrap"><div id="board"></div></div>
+<div class="foot"><span id="upd"></span><span id="leg"><i style="color:var(--ink)">●</i> da fare · <i style="color:var(--ok)">●</i> conclusa · <i style="color:var(--red)">●</i> da riprendere / serve squadra</span></div>
+<script>
+/* stessi dati di myJournal: data.enc.json (AES-GCM, chiave PBKDF2 della password comune) + esiti in diretta dal relay */
+const DATA_URL='data.enc.json';
+const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
+const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
+const REFRESH_MS=2*60*1000;          // programma ed esiti ogni 2 minuti
+const RELOAD_MS=6*60*60*1000;        // ricarica completa ogni 6 ore (prende anche le nuove versioni della pagina)
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fDL=s=>{const[y,m,d]=s.split('-').map(Number);const D=new Date(y,m-1,d);return GGL[D.getDay()]+' '+d+' '+MM[m-1]+' '+y};
+const fDT=s=>{if(!s)return'';const[a,b]=String(s).split('T');const[y,m,d]=a.split('-');return d+'/'+m+'/'+String(y).slice(2)+(b?' '+b.slice(0,5):'')};
+const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const b64d=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const gunzip=async u8=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+async function decryptData(env,key){let pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(env.iv)},key,b64d(env.ct)));if(env.gz)pt=await gunzip(pt);return JSON.parse(new TextDecoder().decode(pt))}
+async function decJ(s,key){const e=JSON.parse(s);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct))))}
+
+/* chiave: dal link (#k=...) la prima volta, poi dal browser della TV */
+const hk=new URLSearchParams(location.hash.slice(1)).get('k');if(hk)LS.set('mj_tv_key',hk);
+const KEY_B64=hk||LS.get('mj_tv_key');
+let KEY=null,DATA=null,ESITI=[],LAST_OK=0,LAST_ES=0,LAST_ERR='';
+
+const EX={concluso:['Conclusa','ok'],riprendere:['Da riprendere','wa'],squadra:['Serve una squadra','red'],gestore:['Risolta dal gestore','ok']};
+const exOf=t=>t.ex&&EX[t.ex]?t.ex:(t.st==='fatto'?'concluso':t.st==='non_fatto'?'riprendere':'');
+function ttlHead(t){const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';const pv=t.pv||(String(t.loc||'').match(/^PV (\S+) · /)||[])[1]||'';
+  if(t.num&&mk&&pv)return`${mk} ${pv} | ${t.num}`;const x=t.tit||'';const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&t.num&&m[1].includes(t.num)?m[1]:x}
+const locNoPv=t=>String(t.loc||'').replace(/^PV \S+ · /,'');
+function descr(t){if(t.descr)return t.descr;const x=t.tit||'';const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&t.num&&m[1].includes(t.num)?m[2]:''}
+function scad(s){if(!s)return null;const t=new Date(String(s).length===10?s+'T23:59':s);const h=(t-new Date())/36e5;if(isNaN(h))return null;
+  return h<0?['Scaduta '+fDT(s),'late']:h<24?['Scade '+fDT(s),'hot']:h<72?['Scade '+fDT(s),'warm']:['Scade '+fDT(s),'']}
+const tag=(t,c)=>`<span class="tag ${c||''}">${esc(t)}</span>`;
+
+/* come in myJournal (pubblicazione): prima le prese in carico, poi gli esiti, sul solo giorno di oggi */
+const presaStop=(it,e)=>({...it,id:'pref:'+e.ref+':'+e.op,ref:e.ref,st:'programmato',es:'',ex:'',oraI:'',oraF:'',nota:'',agg:0,chz:false,presa:1});
+function mpOf(d,ref){let m=0;for(const x of d.free||[])if(x.ref===ref)m=Math.max(m,x.mp||0);for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(x.ref===ref)m=Math.max(m,x.mp||0);return m}
+function presaInto(d,L){for(const e of L.filter(e=>e&&e.k==='presa'&&e.ref&&e.op&&e.data).sort((a,b)=>a.ts-b.ts)){if(mpOf(d,e.ref)>=e.ts)continue;
+  let it=(d.free||[]).find(x=>x.ref===e.ref);if(!it)for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(!it&&x.ref===e.ref)it=x;if(!it)continue;
+  d.free=(d.free||[]).filter(x=>x.ref!==e.ref);
+  for(const D of Object.values(d.days||{}))for(const[op,O]of Object.entries(D))if(op!==e.op)O.t=(O.t||[]).filter(x=>!(x.ref===e.ref&&(x.st||'programmato')==='programmato'));
+  const D=d.days[e.data]=d.days[e.data]||{};const O=D[e.op]=D[e.op]||{t:[]};if(!O.t.some(x=>x.ref===e.ref))O.t.push(presaStop(it,e))}}
+function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const t=(((d.days||{})[e.data]||{})[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);
+  if(x&&(!x.agg||x.agg<e.ts))Object.assign(x,{st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts})}}
+
+async function load(){
+  try{
+    if(!KEY)KEY=await crypto.subtle.importKey('raw',b64d(KEY_B64),{name:'AES-GCM'},false,['decrypt']);
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('programma non raggiungibile ('+r.status+')');
+    const env=await r.json();let d;try{d=await decryptData(env,KEY)}catch(e){throw new Error('chiave non valida')}
+    let es=ESITI;
+    try{const q=await fetch(RELAY_URL+'?app=myjournal&op=esiti&token='+encodeURIComponent(RELAY_TOKEN)+'&since='+(Date.now()-3*864e5),{cache:'no-store'});const j=await q.json();
+      if(j&&j.ok){const out={};for(const x of j.list||[]){try{const e=await decJ(x.blob,KEY);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}es=Object.values(out);LAST_ES=Date.now()}}catch(e){}
+    presaInto(d,es);esitiInto(d,es);DATA=d;ESITI=es;LAST_OK=Date.now();LAST_ERR='';
+  }catch(e){LAST_ERR=e.message||String(e);if(LAST_ERR==='chiave non valida')DATA=null}
+  render()}
+
+function render(){
+  const d=today();$('#day').textContent=fDL(d);
+  const B=$('#board');
+  if(!KEY_B64){B.innerHTML='<div class="msg"><b>Schermo non configurato</b>Apri questa pagina con il link completo (quello che termina con #k=…).</div>';return}
+  if(!DATA){B.innerHTML=`<div class="msg"><b>${LAST_ERR?'Programma non disponibile':'Caricamento…'}</b>${esc(LAST_ERR?LAST_ERR+'. Riprovo tra poco.':'')}</div>`;footer();return}
+  const D=(DATA.days||{})[d]||{};
+  const ops=DATA.ops.map(o=>({o,day:D[o.id],ass:(DATA.ass||[]).find(a=>a.op===o.id&&a.dal<=d&&(a.al||a.dal)>=d)}));
+  const busy=ops.filter(x=>x.day&&(x.day.t||[]).length),idle=ops.filter(x=>!(x.day&&(x.day.t||[]).length));
+  if(!busy.length){B.innerHTML=`<div class="msg"><b>Nessuna attività programmata per oggi</b>${d<DATA.from||d>DATA.to?'La data è fuori dal periodo pubblicato.':''}</div>`;footer();fit();return}
+  B.innerHTML=busy.map(({o,day,ass})=>{const L=day.t;const nf=L.filter(t=>t.st==='fatto'||t.chz).length;
+    return`<section class="op"><h2><span>${esc(o.nome)}</span><small>${nf}/${L.length} concluse</small></h2>${(day.mz||o.mz)?`<div class="mz">${esc(day.mz||o.mz)}</div>`:''}
+    ${ass?`<div class="empty">${esc(ass.tipo||'Assente')} oggi</div>`:''}
+    <ol>${L.map((t,i)=>{const k=exOf(t),s=scad(t.scad),ds=descr(t),st=t.chz?'fatto':(t.st||'programmato');
+      return`<li class="st ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div>
+      <div class="t">${esc(ttlHead(t))}</div><div class="l">${esc(locNoPv(t))}</div>${ds?`<div class="d">${esc(ds)}</div>`:''}
+      <div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}
+      ${k?tag(EX[k][0]+(t.oraF?' '+t.oraF:t.agg?' '+hm(t.agg):''),EX[k][1]):t.chz?tag('Chiusa','ok'):s?tag(s[0],s[1]):''}</div></div></li>`}).join('')}</ol></section>`}).join('')
+    +(idle.length?`<div class="rest">Senza attività oggi: ${idle.map(({o,ass})=>esc(o.nome)+(ass?' ('+esc(ass.tipo||'assente').toLowerCase()+')':'')).join(', ')}</div>`:'');
+  footer();fit()}
+
+function footer(){const g=DATA&&DATA.gen?new Date(DATA.gen):null;
+  $('#upd').innerHTML=(g?`Programma pubblicato il ${pad(g.getDate())}/${pad(g.getMonth()+1)} alle ${hm(g)}`:'')+(LAST_ES?` · esiti aggiornati alle ${hm(LAST_ES)}`:LAST_OK?' · esiti in diretta non raggiungibili':'')+(LAST_ERR&&DATA?` · <span class="warn">ultimo aggiornamento non riuscito (${esc(LAST_ERR)})</span>`:'')}
+
+/* adatta colonne e dimensione del testo perché tutto stia nello schermo; se proprio non entra, scorre lentamente */
+let scrollT=null;
+function fit(){const W=$('#wrap'),B=$('#board'),root=document.documentElement;clearInterval(scrollT);W.scrollTop=0;
+  const n=B.querySelectorAll('.op').length;const vw=innerWidth;
+  const cols=Math.max(1,Math.min(n,Math.floor(vw/340)||1,vw<700?1:6));B.style.setProperty('--cols',cols);
+  let fs=Math.max(14,Math.min(26,vw/90));root.style.fontSize=fs+'px';
+  while(B.scrollHeight>W.clientHeight&&fs>11){fs-=.5;root.style.fontSize=fs+'px'}
+  if(B.scrollHeight>W.clientHeight){let dir=1,pause=0;W.style.overflow='hidden';
+    scrollT=setInterval(()=>{if(pause>0){pause--;return}const max=B.scrollHeight-W.clientHeight;W.scrollTop+=dir;if(W.scrollTop>=max){dir=-1;pause=150}else if(W.scrollTop<=0){dir=1;pause=150}},40)}}
+
+function tick(){const n=new Date();$('#clk').textContent=pad(n.getHours())+':'+pad(n.getMinutes());if($('#day').dataset.d!==today()){$('#day').dataset.d=today();render()}}
+addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(fit,300)});
+tick();setInterval(tick,10000);
+render();if(KEY_B64){load();setInterval(load,REFRESH_MS)}
+setTimeout(()=>location.reload(),RELOAD_MS);
+</script>
+</body>
+</html>
