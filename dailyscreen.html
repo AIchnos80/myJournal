@@ -88,9 +88,14 @@ const exOf=t=>t.ex&&EX[t.ex]?t.ex:(t.st==='fatto'?'concluso':t.st==='non_fatto'?
 function ttlHead(t){const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';const pv=t.pv||(String(t.loc||'').match(/^PV (\S+) · /)||[])[1]||'';
   if(t.num&&mk&&pv)return`${mk} ${pv} | ${t.num}`;const x=t.tit||'';const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&t.num&&m[1].includes(t.num)?m[1]:x}
 const pvKey=t=>{const pv=t.pv||(String(t.loc||'').match(/^PV (\S+) · /)||[])[1]||'';return pv?(t.fonte||'')+':'+String(pv).replace(/^0+/,''):''};
-/* tinte tutte con la stessa luminosità e saturazione; tonalità distanziate (angolo aureo) così PV vicini hanno colori ben distinti */
-const PVH=[205,125,30,275,170,350,55,235,95,315,185,15];
-const pvCol=i=>{const h=i<PVH.length?PVH[i]:Math.round((i*137.508+200)%360);return['hsl('+h+',75%,93%)','hsl('+h+',55%,48%)']};
+/* famiglie di colore (palette tipo Office): blu, rosso, verde, viola, azzurro, arancio, blu scuro, oliva */
+const FAM=['#4F81BD','#C0504D','#9BBB59','#8064A2','#4BACC6','#F79646','#1F497D','#938953'];
+/* varianti per i PV della stessa colonna: stessa famiglia, ma luminosità e tonalità spostate (alternate) così due PV vicini si distinguono; testo nero sempre leggibile */
+const VAR=[[0,90],[12,70],[-12,81],[5,62],[22,93],[-22,74],[-5,86],[16,66]];
+const hsl0=hex=>{const n=parseInt(hex.slice(1),16);const r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}const s=d?d/(1-Math.abs(2*l-1)):0;return[h,s*100]};
+const pvCol=(ci,j)=>{const[h0,s0]=hsl0(FAM[ci%FAM.length]);const v=VAR[j%VAR.length],h=Math.round((h0+v[0]+360)%360),s=Math.round(Math.max(40,Math.min(70,s0)));
+  return['hsl('+h+','+s+'%,'+(v[1]-(j>=VAR.length?4:0))+'%)','hsl('+h+','+s+'%,38%)']};
 const locNoPv=t=>String(t.loc||'').replace(/^PV \S+ · /,'');
 function descr(t){if(t.descr)return t.descr;const x=t.tit||'';const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&t.num&&m[1].includes(t.num)?m[2]:''}
 function scad(s){if(!s)return null;const t=new Date(String(s).length===10?s+'T23:59':s);const h=(t-new Date())/36e5;if(isNaN(h))return null;
@@ -130,12 +135,14 @@ function render(){
   const busy=ops.filter(x=>x.day&&(x.day.t||[]).length),idle=ops.filter(x=>!(x.day&&(x.day.t||[]).length));
   if(!busy.length){B.innerHTML=`<div class="msg"><b>Nessuna attività programmata per oggi</b>${d<DATA.from||d>DATA.to?'La data è fuori dal periodo pubblicato.':''}</div>`;footer();fit();return}
   /* un colore per punto vendita (stessa rete + stesso PV), uguale per tutti gli operai: le squadre sullo stesso PV hanno lo stesso colore */
-  const PVC={};let nc=0;for(const{day}of busy)for(const t of day.t){const k=pvKey(t);if(k&&!(k in PVC))PVC[k]=nc++}
+  /* colonna = manutentore = una famiglia di colore; ogni PV nuovo della colonna prende una tinta diversa di quella famiglia.
+     Un PV già colorato in una colonna precedente (squadra) tiene il colore di quella colonna. */
+  const PVC={};busy.forEach(({day},ci)=>{let n=0;for(const t of day.t){const k=pvKey(t);if(k&&!(k in PVC))PVC[k]=pvCol(ci,n++)}});
   B.innerHTML=busy.map(({o,day,ass})=>{const L=day.t;const nf=L.filter(t=>t.st==='fatto'||t.chz).length;
     return`<section class="op"><h2><span>${esc(o.nome)}</span><small>${nf}/${L.length} concluse</small></h2>${(day.mz||o.mz)?`<div class="mz">${esc(day.mz||o.mz)}</div>`:''}
     ${ass?`<div class="empty">${esc(ass.tipo||'Assente')} oggi</div>`:''}
     <ol>${L.map((t,i)=>{const k=exOf(t),s=scad(t.scad),ds=descr(t),st=t.chz?'fatto':(t.st||'programmato');
-      const c=pvKey(t)?pvCol(PVC[pvKey(t)]):null;
+      const c=pvKey(t)?PVC[pvKey(t)]:null;
       return`<li class="st ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"${c?` style="--pvbg:${c[0]};--pvln:${c[1]}"`:''}><span class="n">${i+1}</span><div>
       <div class="t">${esc(ttlHead(t))}</div><div class="l">${esc(locNoPv(t))}</div>${ds?`<div class="d">${esc(ds)}</div>`:''}
       <div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}
