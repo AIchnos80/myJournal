@@ -199,8 +199,8 @@ function dayHTML(){const d=S.date,op=S.op;const o=S.data.ops.find(x=>x.id===op);
   const day=dayOf(d,op);const L=stopsOf(d,op);const a=absent(op,d);const mz=day?.mz||o.mz||'';
   const pts=L.filter(t=>t.lat!=null&&t.lng!=null).map(t=>({lat:t.lat,lng:t.lng}));const url=mapsRoute(pts);
   const items=L.map((t,i)=>{const s=scad(t.scad);const TP=ttlParts(t);const nav=navUrl(t);const can=!!t.num;const dk=t.id||t.num||'';const q8=t.fonte==='SB';const showD=can&&(q8||DOCSHOW.has(dk));const E=esEff(t),st=E.stato;
-    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(TP[0])}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}${t.presa?' '+tag('Presa in carico','warm'):''}
-      <div class="mut">${esc(t.loc||'')}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
+    return`<li class="stop ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><span class="n">${i+1}</span><div><b class="t">${esc(ttlHead(t,TP))}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}${t.presa?' '+tag('Presa in carico','warm'):''}
+      <div class="mut">${esc(locNoPv(t))}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
       ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}${altBtn(t,i)}
       ${t.chz?tag('Chiusa','ok'):s.c||t.scad?tag(s.l,s.c):''}${st!=='programmato'?`<div class="es">${(k=>tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]||''))(exOf(E))} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}${E.local?`<div class="sent">${tag(E.sent?'Esito inviato all\'ufficio':'Esito in invio…',E.sent?'ok':'warm')}</div>`:''}
       ${can?`<div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>`:''}
@@ -246,6 +246,8 @@ function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fo
     <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
 const subjectOf=t=>`${PREFIX} ${t.pv||''} ${S.user} ${t.num}`.replace(/\s+/g,' ').trim();
 /* titolo tappa: in grassetto solo il numero richiesta (es. "AM 2684555775C0027"), il resto va sotto */
+function ttlHead(t,TP){const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';const pv=t.pv||(String(t.loc||'').match(/^PV (\S+) · /)||[])[1]||'';return t.num&&mk&&pv?`${mk} ${pv} | ${t.num}`:TP[0]}
+const locNoPv=t=>String(t.loc||'').replace(/^PV \S+ · /,'');
 function ttlParts(t){const x=t.tit||'';if(!t.num||!x.includes(t.num))return[x,''];const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&m[1].includes(t.num)?[m[1],m[2]]:[x,'']}
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('modulo foto non disponibile: serve la rete'));document.head.appendChild(s)})}
 async function scPick(k){try{if(!window.Scan)await loadScript(SCAN_JS);const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`);if(!f)return;
@@ -324,7 +326,7 @@ function altBtn(t,i){const AL=altrePV(t);if(!AL.length)return'';const n=AL.filte
 let ALT=null;const presaDay=()=>S.date<today()?today():S.date;
 function openAltre(t,L){ALT=L;const nA=L.filter(x=>!x.chi).length;
   $('#mbox').innerHTML=`<h2>Altre richieste sul PV ${esc(t.pv)}</h2><p class="mut">${nA?nA+' non assegnat'+(nA>1?'e':'a'):''}${nA&&L.length>nA?' e ':''}${L.length>nA?(L.length-nA)+' assegnat'+(L.length-nA>1?'e':'a')+' ad altri':''}. Se le prendi in carico entrano nel tuo giro di ${esc(fDL(presaDay()))}.</p>
-  ${L.map(({it,chi},i)=>{const TP=ttlParts(it);return`<div class="card" style="margin:10px 0 0;padding:12px"><b>${esc(TP[0])}</b>${it.prog?' '+tag('Programmata','prg'):''}
+  ${L.map(({it,chi},i)=>{const TP=ttlParts(it);return`<div class="card" style="margin:10px 0 0;padding:12px"><b>${esc(ttlHead(it,TP))}</b>${it.prog?' '+tag('Programmata','prg'):''}
     <div style="margin:4px 0">${tag(chi?'Assegnata a '+chi:'Non assegnata',chi?'warm':'red')}</div>${it.descr||TP[1]?`<div class="d">${esc(it.descr||TP[1])}</div>`:''}${it.scad?`<div class="mut">Scade ${esc(fDT(it.scad))}</div>`:''}
     <div class="acts" style="margin-top:8px"><button class="pri" data-act="presa" data-i="${i}">Prendi in carico</button></div></div>`}).join('')}
   <div class="mact"><button type="button" data-act="mclose">Chiudi</button></div>`;
