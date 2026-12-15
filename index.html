@@ -74,6 +74,8 @@ ol.stops{list-style:none;margin:0;padding:0}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
 .thumbs div{position:relative;aspect-ratio:1/1.41;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .pdft{position:static;border:0;aspect-ratio:auto;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 6px 26px;text-align:center;color:#0d2a4a;background:#f6f3ee}
+.thumbs .pdft b{font-size:32px}.thumbs .pdft small{font-size:10px;line-height:1.25;word-break:break-word}
 .thumbs span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:0 6px;border-radius:8px}
 .thumbs button{position:absolute;top:4px;right:4px;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:16px}
 .big{width:100%;min-height:52px;font-size:17px}
@@ -115,7 +117,7 @@ const PREFIX='MYJOURNAL';
 // relay proprio di myJournal (progetto Apps Script "myJournal relay" di rsanna.argelato@gmail.com), separato da quello di PhotoSurvey
 const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
 const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
-const SCAN_JS='./scan.js?v=6';
+const SCAN_JS='./scan.js?v=7';
 const DATA_URL='data.enc.json';
 const GH={owner:'AIchnos80',repo:'myJournal',path:'data.enc.json',branch:'main'};
 const ADMINS=['Raffaello Sanna','Claudio Sanna','Gianmarco Sanna','Fabrizio Lampis']; // possono aggiornare i dati e vedere tutti gli operai
@@ -229,9 +231,9 @@ let DET=null,SCAN={DUVRI:[],RDL:[]};
 const pdfName=(t,k)=>`${t.num} ${t.pv||'PV'} ${k}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
 function openDet(t,k){DET=t;scReset();renderDet();$('#pDet').classList.add('open');history.pushState({det:1},'');document.body.style.overflow='hidden';if(k)scPick(k)}
 function closeDet(){scReset();DET=null;$('#pDet').classList.remove('open');document.body.style.overflow=''}
-function scReset(){for(const k in SCAN)SCAN[k].forEach(p=>URL.revokeObjectURL(p.url));SCAN={DUVRI:[],RDL:[]}}
+function scReset(){for(const k in SCAN)SCAN[k].forEach(p=>p.url&&URL.revokeObjectURL(p.url));SCAN={DUVRI:[],RDL:[]}}
 function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';
-  const pages=['DUVRI','RDL'].flatMap(k=>SCAN[k].map((p,i)=>`<div><img src="${p.url}" alt="${k} pagina ${i+1}"><span>${k} ${i+1}</span><button data-act="scDel" data-k="${k}" data-i="${i}" aria-label="Elimina ${k} pagina ${i+1}">×</button></div>`)).join('');
+  const pages=['DUVRI','RDL'].flatMap(k=>SCAN[k].map((p,i)=>`<div>${p.pdf?`<div class="pdft" title="${esc(p.orig)}"><b>📄</b><small>${esc(pdfName(t,k))}</small><small>${p.pages} pag. · ${p.blob.size<1048576?Math.max(1,Math.round(p.blob.size/1024))+' KB':(p.blob.size/1048576).toFixed(1)+' MB'}</small></div>`:`<img src="${p.url}" alt="${k} pagina ${i+1}">`}<span>${k} ${i+1}</span><button data-act="scDel" data-k="${k}" data-i="${i}" aria-label="Elimina ${k} pagina ${i+1}">×</button></div>`)).join('');
   const nD=SCAN.DUVRI.length,nR=SCAN.RDL.length;
   const send=nD&&nR?'📤 Invia DUVRI e RDL':nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)';
   $('#detBody').innerHTML=`<div class="rq ${t.prog?'prog':''} ${t.xf?'xf':''}"><div class="h"><span>${esc(t.num)}</span><span class="${s.c==='late'?'':''}">${t.scad?'⏱ '+esc(fDT(t.scad)):''}</span></div>
@@ -251,6 +253,10 @@ const locNoPv=t=>String(t.loc||'').replace(/^PV \S+ · /,'');
 function ttlParts(t){const x=t.tit||'';if(!t.num||!x.includes(t.num))return[x,''];const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&m[1].includes(t.num)?[m[1],m[2]]:[x,'']}
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('modulo foto non disponibile: serve la rete'));document.head.appendChild(s)})}
 async function scPick(k){try{if(!window.Scan)await loadScript(SCAN_JS);const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`);if(!f)return;
+    /* PDF già pronto (dal telefono o dal PC): niente ritaglio, prende subito il nome «<num> <PV> <DUVRI|RDL>.pdf» e parte come le foto */
+    if(await Scan.isPdf(f)){let n;try{n=await Scan.pdfPages(f)}catch(_){toast('Questo file non è un PDF leggibile',4500);return}
+      if(f.size>18*1048576){toast('PDF troppo grande ('+(f.size/1048576).toFixed(1)+' MB): massimo 18 MB',5000);return}
+      const name=pdfName(DET,k);SCAN[k].push({pdf:true,pages:n,orig:f.name||'',blob:new File([f],name,{type:'application/pdf'})});renderDet();toast(`PDF acquisito come «${name}»`,3500);return}
     const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`);if(b){SCAN[k].push({blob:b,url:URL.createObjectURL(b)});renderDet()}}
   catch(err){toast('Fotocamera: '+(err&&err.message||err),5000)}}
 async function scSend(kind,btn){const t=DET;if(!t)return;const ks=(kind==='ALL'?['DUVRI','RDL']:[kind]).filter(k=>SCAN[k].length);if(!ks.length)return;
@@ -258,7 +264,7 @@ async function scSend(kind,btn){const t=DET;if(!t)return;const ks=(kind==='ALL'?
   try{if(!window.Scan)await loadScript(SCAN_JS);const files=[];
     for(const k of ks){const name=pdfName(t,k);const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));files.push({name,b64:await b64(pdf),k})}
     await qAdd({siteId:t.pv||'',name:S.user,req:t.num,subject:subjectOf(t),photos:files.map(({name,b64})=>({name,b64})),kinds:ks,ts:Date.now()});
-    for(const k of ks){SCAN[k].forEach(p=>URL.revokeObjectURL(p.url));SCAN[k]=[]}
+    for(const k of ks){SCAN[k].forEach(p=>p.url&&URL.revokeObjectURL(p.url));SCAN[k]=[]}
     toast(`${ks.join(' e ')} in invio all'archivio`,3500);renderDet();updPending();processQueue()}
   catch(err){toast('PDF non creato: '+(err.message||err),4500);renderDet()}}
 function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
@@ -436,7 +442,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'det':{const t=stopsOf(S.date,S.op)[+b.dataset.i];if(t)openDet(t,b.dataset.k);break}
   case'esito':openEsito(stopsOf(S.date,S.op)[+b.dataset.i]);break;case'presa':doPresa(+b.dataset.i,b);break;case'altre':{const t=stopsOf(S.date,S.op)[+b.dataset.i];const AL=altrePV(t);if(AL.length)openAltre(t,AL);break}case'mclose':closeModal();break;
   case'scAdd':scPick(b.dataset.k);break;
-  case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p)URL.revokeObjectURL(p.url);renderDet();break}
+  case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p&&p.url)URL.revokeObjectURL(p.url);renderDet();break}
   case'scSend':scSend(b.dataset.k,b);break;case'detEsito':openEsito(DET);break;
   case'pub':doPublish(false);break;case'pubTok':{const t=($('#iTok2')?.value||'').trim();if(!t){toast('Incolla il token GitHub');break}LS.set('mj_gh',t);PUB.msg='';autoPub();break}case'pubRetry':autoPub();break;case'pubClose':window.close();break;case'pubExit':PUB.on=false;history.replaceState(null,'',location.pathname);render();break;case'pubDl':doPublish(true);break;case'back':S.view='day';render();break}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='dsel'&&t.value){S.date=t.value;render()}else if(t.id==='sOp'){S.op=t.value;LS.set('mj_op',S.op);render()}});
