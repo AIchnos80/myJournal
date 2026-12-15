@@ -26,6 +26,7 @@ body{background:var(--bg);color:var(--ink);font:1rem/1.35 "Schibsted Grotesk",sy
 #board{padding:1.1rem 1.6rem;columns:var(--cols,4) 1px;column-gap:1.1rem}
 .op{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 1.1rem;overflow:hidden}
 .op>h2{margin:0;padding:.65rem .9rem .55rem;font-size:1.45rem;line-height:1.15;border-bottom:3px solid var(--red);display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.op.sq>h2{border-bottom-width:5px}
 .op>h2 small{font-size:.85rem;font-weight:500;color:var(--mut);white-space:nowrap}
 .op .mz{font-size:.85rem;color:var(--mut);padding:.35rem .9rem 0}
 .op ol{list-style:none;margin:0;padding:.3rem .5rem .5rem}
@@ -115,7 +116,19 @@ function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const D=(d.d
   if(!x.agg||x.agg<e.ts)Object.assign(x,v,{sqBy:''});
   /* squadra: la stessa richiesta (stesso ref) assegnata nello stesso giorno ad altri operai prende lo stesso esito */
   if(x.ref)for(const[op,O]of Object.entries(D))if(op!==e.op)for(const y of O.t||[])if(y.ref===x.ref&&(!y.agg||y.agg<e.ts))Object.assign(y,v,{sqBy:e.op})}}
-const opFirst=id=>{const o=((DATA||{}).ops||[]).find(o=>o.id===id);const n=o&&o.nome||id;return String(n).split(/\s+/)[0]};
+/* chiave di un'attività: la richiesta (ref) se c'è, altrimenti tipo + numero + PV + titolo (cantieri, attività) */
+const actKey=t=>t.ref||['x',t.tipo||'',t.num||'',t.fonte||'',t.pv||'',t.tit||''].join('|');
+const opName=id=>{const o=((DATA||{}).ops||[]).find(o=>o.id===id);return o&&o.nome||id};
+const first=n=>String(n||'').split(/\s+/)[0];
+function groups(busy){const A=new Map(),idx=new Map(busy.map((x,i)=>[x.o.id,i]));
+  busy.forEach(x=>x.day.t.forEach((t,j)=>{const k=actKey(t);let a=A.get(k);if(!a)A.set(k,a={c:[],ops:[]});a.c.push({t,op:x.o.id,j});if(!a.ops.includes(x.o.id))a.ops.push(x.o.id)}));
+  const G=new Map();
+  for(const a of A.values()){a.ops.sort((p,q)=>idx.get(p)-idx.get(q));const gk=a.ops.join('+');
+    /* una scheda sola: vale la copia con l'esito più recente; "by" = chi l'ha aggiornata */
+    const best=a.c.reduce((p,q)=>(q.t.agg||0)>(p.t.agg||0)?q:p);const t={...best.t,by:best.t.agg?(best.t.sqBy||best.op):''};
+    const pos=Math.min(...a.c.map(c=>idx.get(c.op)*1000+c.j));
+    let g=G.get(gk);if(!g)G.set(gk,g={m:a.ops.map(id=>busy[idx.get(id)]),L:[],first:idx.get(a.ops[0])});g.L.push({t,pos})}
+  return[...G.values()].map(g=>({...g,L:g.L.sort((p,q)=>p.pos-q.pos).map(x=>x.t)})).sort((p,q)=>p.first-q.first||q.m.length-p.m.length)}
 
 async function load(){
   try{
@@ -138,19 +151,23 @@ function render(){
   const ops=DATA.ops.map(o=>({o,day:D[o.id],ass:(DATA.ass||[]).find(a=>a.op===o.id&&a.dal<=d&&(a.al||a.dal)>=d)}));
   const busy=ops.filter(x=>x.day&&(x.day.t||[]).length),idle=ops.filter(x=>!(x.day&&(x.day.t||[]).length));
   if(!busy.length){B.innerHTML=`<div class="msg"><b>Nessuna attività programmata per oggi</b>${d<DATA.from||d>DATA.to?'La data è fuori dal periodo pubblicato.':''}</div>`;footer();fit();return}
-  /* un colore per punto vendita (stessa rete + stesso PV), uguale per tutti gli operai: le squadre sullo stesso PV hanno lo stesso colore */
-  /* colonna = manutentore = una famiglia di colore; ogni PV nuovo della colonna prende una tinta diversa di quella famiglia.
-     Un PV già colorato in una colonna precedente (squadra) tiene il colore di quella colonna. */
-  const PVC={};busy.forEach(({day},ci)=>{let n=0;for(const t of day.t){const k=pvKey(t);if(k&&!(k in PVC))PVC[k]=pvCol(ci,n++)}});
-  B.innerHTML=busy.map(({o,day,ass})=>{const L=day.t;const nf=L.filter(t=>t.st==='fatto'||t.chz).length;
-    return`<section class="op"><h2><span>${esc(o.nome)}</span><small>${nf}/${L.length} concluse</small></h2>${(day.mz||o.mz)?`<div class="mz">${esc(day.mz||o.mz)}</div>`:''}
-    ${ass?`<div class="empty">${esc(ass.tipo||'Assente')} oggi</div>`:''}
+  /* squadre: la stessa attività (stessa richiesta, o stesso cantiere/attività sullo stesso PV) assegnata a più operai è una scheda sola,
+     nel pannello di chi la fa insieme. Un pannello per ogni gruppo di operai: chi lavora anche da solo compare anche nel suo pannello. */
+  const P=groups(busy);
+  /* pannello = una famiglia di colore; ogni PV nuovo del pannello prende una tinta diversa di quella famiglia.
+     Un PV già colorato in un pannello precedente tiene il colore di quel pannello. */
+  const PVC={};P.forEach((g,ci)=>{let n=0;for(const t of g.L){const k=pvKey(t);if(k&&!(k in PVC))PVC[k]=pvCol(ci,n++)}});
+  B.innerHTML=P.map(g=>{const L=g.L,sq=g.m.length>1;const nf=L.filter(t=>t.st==='fatto'||t.chz).length;
+    const mz=g.m.map(x=>[sq?first(x.o.nome):'',x.day.mz||x.o.mz]).filter(x=>x[1]);
+    const ab=g.m.filter(x=>x.ass);
+    return`<section class="op${sq?' sq':''}"><h2><span>${g.m.map(x=>esc(x.o.nome)).join('<br>')}</span><small>${nf}/${L.length} concluse</small></h2>${mz.length?`<div class="mz">${mz.map(([n,z])=>(n?'<b>'+esc(n)+'</b> · ':'')+esc(z)).join('<br>')}</div>`:''}
+    ${ab.map(x=>`<div class="empty">${sq?esc(first(x.o.nome))+': ':''}${esc(x.ass.tipo||'Assente')} oggi</div>`).join('')}
     <ol>${L.map((t,i)=>{const k=exOf(t),s=scad(t.scad),ds=descr(t),st=t.chz?'fatto':(t.st||'programmato');
-      const c=pvKey(t)?PVC[pvKey(t)]:null;
+      const c=pvKey(t)?PVC[pvKey(t)]:null;const by=sq&&t.by?' · '+first(opName(t.by)):'';
       return`<li class="st ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"${c?` style="--pvbg:${c[0]};--pvln:${c[1]}"`:''}><span class="n">${i+1}</span><div>
       <div class="t">${esc(ttlHead(t))}</div><div class="l">${esc(locNoPv(t))}</div>${ds?`<div class="d">${esc(ds)}</div>`:''}
       <div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}
-      ${k?tag(EX[k][0]+(t.oraF?' '+t.oraF:t.agg?' '+hm(t.agg):'')+(t.sqBy?' · '+opFirst(t.sqBy):''),EX[k][1]):t.chz?tag('Chiusa','ok'):s?tag(s[0],s[1]):''}</div></div></li>`}).join('')}</ol></section>`}).join('')
+      ${k?tag(EX[k][0]+(t.oraF?' '+t.oraF:t.agg?' '+hm(t.agg):'')+by,EX[k][1]):t.chz?tag('Chiusa','ok'):s?tag(s[0],s[1]):''}</div></div></li>`}).join('')}</ol></section>`}).join('')
     +(idle.length?`<div class="rest">Senza attività oggi: ${idle.map(({o,ass})=>esc(o.nome)+(ass?' ('+esc(ass.tipo||'assente').toLowerCase()+')':'')).join(', ')}</div>`:'');
   footer();fit()}
 
