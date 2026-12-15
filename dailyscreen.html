@@ -9,6 +9,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 /* Schermo TV: programmazione della giornata corrente, senza interazione.
    Si apre con dailyscreen.html#k=<chiave>; la chiave resta salvata nel browser della TV. */
@@ -49,13 +51,27 @@ body{background:var(--bg);color:var(--ink);font:1rem/1.35 "Schibsted Grotesk",sy
 .msg{margin:12vh auto;max-width:44rem;text-align:center;font-size:1.6rem;color:var(--mut)}
 .msg b{display:block;color:var(--ink);font-size:2.2rem;margin-bottom:.6rem}
 .foot{flex:none;font-size:.85rem;color:var(--mut);padding:.35rem 1.6rem;border-top:1px solid var(--line);display:flex;gap:1rem;justify-content:space-between}
+/* vista mappa: ogni 2 aggiornamenti, per MAP_MS; a sinistra la mappa, a destra un riquadro per squadra/tecnico con la prima attività non conclusa */
+#mapv{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) minmax(22rem,30%);gap:1rem;padding:1rem 1.6rem}
+body.map #board{visibility:hidden}body.map #mapv{display:grid}
+#lmap{height:100%;border-radius:10px;border:1px solid var(--line);background:#dfe6ea}
+.pin{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);display:grid;place-items:center}
+.pin b{color:#fff;font:700 18px "Schibsted Grotesk",sans-serif}
+.pin.done{opacity:.55}
+#mcards{overflow:hidden;display:flex;flex-direction:column;gap:.6rem}
+.mc{background:var(--panel);border:1px solid var(--line);border-left:.45rem solid var(--c);border-radius:10px;padding:.55rem .7rem;display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.55rem}
+.mc .n{width:1.9rem;height:1.9rem;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700}
+.mc .w{font-weight:700;font-size:1.05rem;line-height:1.2}.mc .w small{font-weight:500;color:var(--mut);font-size:.8rem;margin-left:.3rem}
+.mc .t{font-weight:600;font-size:.98rem;margin-top:.15rem}.mc .l{color:var(--mut);font-size:.88rem}
+.mc .d{font-size:.88rem;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.mc.done .t{color:var(--ok)}
 .foot i{font-style:normal}.foot .warn{color:var(--red);font-weight:600}
 </style>
 </head>
 <body>
 <div class="top"><div class="brand"><b>myJournal</b><small>Argelato</small></div><div class="day" id="day"></div>
-  <div class="clk"><b id="clk">--:--</b><span>Programmazione di oggi</span></div></div>
-<div id="wrap"><div id="board"></div></div>
+  <div class="clk"><b id="clk">--:--</b><span id="sub">Programmazione di oggi</span></div></div>
+<div id="wrap"><div id="board"></div><div id="mapv"><div id="lmap"></div><div id="mcards"></div></div></div>
 <div class="foot"><span id="upd"></span><span id="leg"><i style="color:var(--ink)">●</i> da fare · <i style="color:var(--ok)">●</i> conclusa · <i style="color:var(--red)">●</i> da riprendere / serve squadra</span></div>
 <script>
 /* stessi dati di myJournal: data.enc.json (AES-GCM, chiave PBKDF2 della password comune) + esiti in diretta dal relay */
@@ -63,6 +79,8 @@ const DATA_URL='data.enc.json';
 const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
 const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
 const REFRESH_MS=2*60*1000;          // programma ed esiti ogni 2 minuti
+const MAP_EVERY=2;                   // la mappa compare ogni 2 aggiornamenti (ogni 4 minuti)
+const MAP_MS=60*1000;                // e resta per 1 minuto
 const RELOAD_MS=6*60*60*1000;        // ricarica completa ogni 6 ore (prende anche le nuove versioni della pagina)
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -82,6 +100,7 @@ async function decJ(s,key){const e=JSON.parse(s);return JSON.parse(new TextDecod
 /* chiave: dal link (#k=...) la prima volta, poi dal browser della TV */
 const hk=new URLSearchParams(location.hash.slice(1)).get('k');if(hk)LS.set('mj_tv_key',hk);
 const KEY_B64=hk||LS.get('mj_tv_key');
+let PANELS=[],CYC=0,LMAP=null,LLAY=null,MAPT=null;
 let KEY=null,DATA=null,ESITI=[],LAST_OK=0,LAST_ES=0,LAST_ERR='';
 
 const EX={concluso:['Conclusa','ok'],riprendere:['Da riprendere','wa'],squadra:['Serve una squadra','red'],gestore:['Risolta dal gestore','ok']};
@@ -140,7 +159,7 @@ async function load(){
       if(j&&j.ok){const out={};for(const x of j.list||[]){try{const e=await decJ(x.blob,KEY);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}es=Object.values(out);LAST_ES=Date.now()}}catch(e){}
     presaInto(d,es);esitiInto(d,es);DATA=d;ESITI=es;LAST_OK=Date.now();LAST_ERR='';
   }catch(e){LAST_ERR=e.message||String(e);if(LAST_ERR==='chiave non valida')DATA=null}
-  render()}
+  render();if(DATA&&++CYC%MAP_EVERY===0)showMap()}
 
 function render(){
   const d=today();$('#day').textContent=fDL(d);
@@ -156,6 +175,7 @@ function render(){
   const P=groups(busy);
   /* pannello = una famiglia di colore; ogni PV nuovo del pannello prende una tinta diversa di quella famiglia.
      Un PV già colorato in un pannello precedente tiene il colore di quel pannello. */
+  PANELS=P.map((g,ci)=>({g,col:FAM[ci%FAM.length]}));
   const PVC={};P.forEach((g,ci)=>{let n=0;for(const t of g.L){const k=pvKey(t);if(k&&!(k in PVC))PVC[k]=pvCol(ci,n++)}});
   B.innerHTML=P.map(g=>{const L=g.L,sq=g.m.length>1;const nf=L.filter(t=>t.st==='fatto'||t.chz).length;
     const mz=g.m.map(x=>[sq?first(x.o.nome):'',x.day.mz||x.o.mz]).filter(x=>x[1]);
@@ -171,12 +191,46 @@ function render(){
     +(idle.length?`<div class="rest">Senza attività oggi: ${idle.map(({o,ass})=>esc(o.nome)+(ass?' ('+esc(ass.tipo||'assente').toLowerCase()+')':'')).join(', ')}</div>`:'');
   footer();fit()}
 
+/* ---------- vista mappa ---------- */
+/* attività "aperta" = non conclusa e senza esito di oggi (chi ha già dato un esito è passato oltre) */
+const isOpen=t=>!t.chz&&!t.agg&&!['fatto','non_fatto'].includes(t.st);
+function showMap(){if(!window.L||!PANELS.length)return;
+  const rows=PANELS.map(({g,col},i)=>{const nx=g.L.find(isOpen),t=nx||g.L[g.L.length-1];
+    return{i:i+1,g,col,t,nx,pos:nx?g.L.indexOf(nx)+1:0,ll:t&&isFinite(+t.lat)&&isFinite(+t.lng)&&+t.lat?[+t.lat,+t.lng]:null}});
+  document.body.classList.add('map');$('#sub').textContent='Dove sono tecnici e squadre';clearInterval(scrollT);
+  if(!LMAP){LMAP=L.map('lmap',{zoomControl:false,attributionControl:true,keyboard:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,touchZoom:false});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(LMAP);
+    LLAY=L.layerGroup().addTo(LMAP)}
+  LMAP.invalidateSize();LLAY.clearLayers();
+  /* segnaposto numerati; quelli troppo vicini (stesso PV o stessa zona) vengono allargati a ventaglio, con un filo verso il punto vero */
+  const pts=rows.filter(r=>r.ll);
+  if(pts.length>1)LMAP.fitBounds(pts.map(r=>r.ll),{padding:[70,70],maxZoom:13,animate:false});else if(pts.length)LMAP.setView(pts[0].ll,12,{animate:false});else LMAP.setView([40.05,9.05],8,{animate:false});
+  const P=pts.map(r=>{const p=LMAP.latLngToContainerPoint(r.ll);return{r,x0:p.x,y0:p.y,x:p.x,y:p.y}});const MIN=48;
+  P.forEach((p,i)=>{p.x+=Math.cos(i*2.4)*.5;p.y+=Math.sin(i*2.4)*.5});
+  for(let it=0;it<200;it++){let mv=false;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy)||.01;
+    if(dd<MIN){const k=(MIN-dd)/2/dd;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;mv=true}}if(!mv)break}
+  for(const p of P){const r=p.r,ll=LMAP.containerPointToLatLng([p.x,p.y]);
+    if(Math.hypot(p.x-p.x0,p.y-p.y0)>4){L.polyline([r.ll,ll],{color:r.col,weight:2.5,opacity:.9}).addTo(LLAY)}
+    L.circleMarker(r.ll,{radius:5,color:'#fff',weight:2,fillColor:r.col,fillOpacity:1}).addTo(LLAY);
+    const ic=L.divIcon({className:'',html:`<div class="pin${r.nx?'':' done'}" style="background:${r.col}"><b>${r.i}</b></div>`,iconSize:[40,40],iconAnchor:[20,20]});
+    L.marker(ll,{icon:ic,keyboard:false}).addTo(LLAY)}
+  const C=$('#mcards');C.style.fontSize='';
+  C.innerHTML=rows.map(r=>{const t=r.t,s=t?scad(t.scad):null,ds=t?descr(t):'';
+    return`<div class="mc${r.nx?'':' done'}" style="--c:${r.col}"><span class="n">${r.i}</span><div>
+    <div class="w">${r.g.m.map(x=>esc(x.o.nome)).join(' · ')}<small>${r.nx?`attività ${r.pos} di ${r.g.L.length}`:'giro completato'}</small></div>
+    ${t?`<div class="t">${r.nx?'':'Ultima: '}${esc(ttlHead(t))}</div><div class="l">${esc(locNoPv(t))}${r.ll?'':' · posizione non disponibile'}</div>${r.nx&&ds?`<div class="d">${esc(ds)}</div>`:''}
+    ${r.nx&&(t.prog||t.xf||t.presa||s)?`<div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}${s?tag(s[0],s[1]):''}</div>`:''}`:''}</div></div>`}).join('');
+  let fs=parseFloat(getComputedStyle(C).fontSize);while(C.scrollHeight>C.clientHeight&&fs>9){fs-=.5;C.style.fontSize=fs+'px'}
+  $('#leg').dataset.k=$('#leg').innerHTML;$('#leg').innerHTML='Posizione = luogo della prima attività non conclusa (il pallino sul filo è il punto esatto) · numero chiaro = giro completato';
+  clearTimeout(MAPT);MAPT=setTimeout(hideMap,MAP_MS)}
+function hideMap(){document.body.classList.remove('map');$('#sub').textContent='Programmazione di oggi';if($('#leg').dataset.k)$('#leg').innerHTML=$('#leg').dataset.k;fit()}
+
 function footer(){const g=DATA&&DATA.gen?new Date(DATA.gen):null;
   $('#upd').innerHTML=(g?`Programma pubblicato il ${pad(g.getDate())}/${pad(g.getMonth()+1)} alle ${hm(g)}`:'')+(LAST_ES?` · esiti aggiornati alle ${hm(LAST_ES)}`:LAST_OK?' · esiti in diretta non raggiungibili':'')+(LAST_ERR&&DATA?` · <span class="warn">ultimo aggiornamento non riuscito (${esc(LAST_ERR)})</span>`:'')}
 
 /* adatta colonne e dimensione del testo perché tutto stia nello schermo; se proprio non entra, scorre lentamente */
 let scrollT=null;
-function fit(){const W=$('#wrap'),B=$('#board'),root=document.documentElement;clearInterval(scrollT);W.scrollTop=0;
+function fit(){const W=$('#wrap'),B=$('#board'),root=document.documentElement;clearInterval(scrollT);W.scrollTop=0;if(document.body.classList.contains('map'))return;
   const n=B.querySelectorAll('.op').length;const vw=innerWidth;
   const cols=Math.max(1,Math.min(n,Math.floor(vw/340)||1,vw<700?1:6));B.style.setProperty('--cols',cols);
   let fs=Math.max(14,Math.min(26,vw/90));root.style.fontSize=fs+'px';
