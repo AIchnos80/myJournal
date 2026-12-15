@@ -110,8 +110,12 @@ function presaInto(d,L){for(const e of L.filter(e=>e&&e.k==='presa'&&e.ref&&e.op
   d.free=(d.free||[]).filter(x=>x.ref!==e.ref);
   for(const D of Object.values(d.days||{}))for(const[op,O]of Object.entries(D))if(op!==e.op)O.t=(O.t||[]).filter(x=>!(x.ref===e.ref&&(x.st||'programmato')==='programmato'));
   const D=d.days[e.data]=d.days[e.data]||{};const O=D[e.op]=D[e.op]||{t:[]};if(!O.t.some(x=>x.ref===e.ref))O.t.push(presaStop(it,e))}}
-function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const t=(((d.days||{})[e.data]||{})[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);
-  if(x&&(!x.agg||x.agg<e.ts))Object.assign(x,{st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts})}}
+function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const D=(d.days||{})[e.data]||{};const t=(D[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(!x)continue;
+  const v={st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts};
+  if(!x.agg||x.agg<e.ts)Object.assign(x,v,{sqBy:''});
+  /* squadra: la stessa richiesta (stesso ref) assegnata nello stesso giorno ad altri operai prende lo stesso esito */
+  if(x.ref)for(const[op,O]of Object.entries(D))if(op!==e.op)for(const y of O.t||[])if(y.ref===x.ref&&(!y.agg||y.agg<e.ts))Object.assign(y,v,{sqBy:e.op})}}
+const opFirst=id=>{const o=((DATA||{}).ops||[]).find(o=>o.id===id);const n=o&&o.nome||id;return String(n).split(/\s+/)[0]};
 
 async function load(){
   try{
@@ -146,7 +150,7 @@ function render(){
       return`<li class="st ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"${c?` style="--pvbg:${c[0]};--pvln:${c[1]}"`:''}><span class="n">${i+1}</span><div>
       <div class="t">${esc(ttlHead(t))}</div><div class="l">${esc(locNoPv(t))}</div>${ds?`<div class="d">${esc(ds)}</div>`:''}
       <div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}
-      ${k?tag(EX[k][0]+(t.oraF?' '+t.oraF:t.agg?' '+hm(t.agg):''),EX[k][1]):t.chz?tag('Chiusa','ok'):s?tag(s[0],s[1]):''}</div></div></li>`}).join('')}</ol></section>`}).join('')
+      ${k?tag(EX[k][0]+(t.oraF?' '+t.oraF:t.agg?' '+hm(t.agg):'')+(t.sqBy?' · '+opFirst(t.sqBy):''),EX[k][1]):t.chz?tag('Chiusa','ok'):s?tag(s[0],s[1]):''}</div></div></li>`}).join('')}</ol></section>`}).join('')
     +(idle.length?`<div class="rest">Senza attività oggi: ${idle.map(({o,ass})=>esc(o.nome)+(ass?' ('+esc(ass.tipo||'assente').toLowerCase()+')':'')).join(', ')}</div>`:'');
   footer();fit()}
 
