@@ -51,7 +51,7 @@ body{background:var(--bg);color:var(--ink);font:1rem/1.35 "Schibsted Grotesk",sy
 .msg{margin:12vh auto;max-width:44rem;text-align:center;font-size:1.6rem;color:var(--mut)}
 .msg b{display:block;color:var(--ink);font-size:2.2rem;margin-bottom:.6rem}
 .foot{flex:none;font-size:.85rem;color:var(--mut);padding:.35rem 1.6rem;border-top:1px solid var(--line);display:flex;gap:1rem;justify-content:space-between}
-/* vista mappa: ogni 2 aggiornamenti, per MAP_MS; a sinistra la mappa, a destra un riquadro per squadra/tecnico con la prima attività non conclusa */
+/* vista mappa: dopo BOARD_MS di programmazione, per MAP_MS; a sinistra la mappa, a destra un riquadro per squadra/tecnico con la prima attività non conclusa */
 #mapv{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) minmax(22rem,30%);gap:1rem;padding:1rem 1.6rem}
 body.map #board{visibility:hidden}body.map #mapv{display:grid}
 #lmap{height:100%;border-radius:10px;border:1px solid var(--line);background:#dfe6ea}
@@ -78,9 +78,9 @@ body.map #board{visibility:hidden}body.map #mapv{display:grid}
 const DATA_URL='data.enc.json';
 const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
 const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
-const REFRESH_MS=2*60*1000;          // programma ed esiti ogni 2 minuti
-const MAP_EVERY=2;                   // la mappa compare ogni 2 aggiornamenti (ogni 4 minuti)
-const MAP_MS=60*1000;                // e resta per 1 minuto
+/* ciclo: programmazione per BOARD_MS, poi mappa per MAP_MS, poi aggiornamento di programma ed esiti e si ricomincia (2 minuti in tutto) */
+const BOARD_MS=90*1000;
+const MAP_MS=30*1000;
 const RELOAD_MS=6*60*60*1000;        // ricarica completa ogni 6 ore (prende anche le nuove versioni della pagina)
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,7 +100,7 @@ async function decJ(s,key){const e=JSON.parse(s);return JSON.parse(new TextDecod
 /* chiave: dal link (#k=...) la prima volta, poi dal browser della TV */
 const hk=new URLSearchParams(location.hash.slice(1)).get('k');if(hk)LS.set('mj_tv_key',hk);
 const KEY_B64=hk||LS.get('mj_tv_key');
-let PANELS=[],CYC=0,LMAP=null,LLAY=null,MAPT=null;
+let PANELS=[],LMAP=null,LLAY=null,MAPT=null;
 let KEY=null,DATA=null,ESITI=[],LAST_OK=0,LAST_ES=0,LAST_ERR='';
 
 const EX={concluso:['Conclusa','ok'],riprendere:['Da riprendere','wa'],squadra:['Serve una squadra','red'],gestore:['Risolta dal gestore','ok']};
@@ -159,7 +159,7 @@ async function load(){
       if(j&&j.ok){const out={};for(const x of j.list||[]){try{const e=await decJ(x.blob,KEY);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}es=Object.values(out);LAST_ES=Date.now()}}catch(e){}
     presaInto(d,es);esitiInto(d,es);DATA=d;ESITI=es;LAST_OK=Date.now();LAST_ERR='';
   }catch(e){LAST_ERR=e.message||String(e);if(LAST_ERR==='chiave non valida')DATA=null}
-  render();if(DATA&&++CYC%MAP_EVERY===0)showMap()}
+  render();clearTimeout(MAPT);MAPT=setTimeout(showMap,BOARD_MS)}
 
 function render(){
   const d=today();$('#day').textContent=fDL(d);
@@ -194,7 +194,7 @@ function render(){
 /* ---------- vista mappa ---------- */
 /* attività "aperta" = non conclusa e senza esito di oggi (chi ha già dato un esito è passato oltre) */
 const isOpen=t=>!t.chz&&!t.agg&&!['fatto','non_fatto'].includes(t.st);
-function showMap(){if(!window.L||!PANELS.length)return;
+function showMap(){if(!window.L||!PANELS.length||!DATA){MAPT=setTimeout(load,MAP_MS);return}
   const rows=PANELS.map(({g,col},i)=>{const nx=g.L.find(isOpen),t=nx||g.L[g.L.length-1];
     return{i:i+1,g,col,t,nx,pos:nx?g.L.indexOf(nx)+1:0,ll:t&&isFinite(+t.lat)&&isFinite(+t.lng)&&+t.lat?[+t.lat,+t.lng]:null}});
   document.body.classList.add('map');$('#sub').textContent='Dove sono tecnici e squadre';clearInterval(scrollT);$('#wrap').scrollTop=0;
@@ -222,7 +222,7 @@ function showMap(){if(!window.L||!PANELS.length)return;
     ${r.nx&&(t.prog||t.xf||t.presa||s)?`<div class="tags">${t.prog?tag('Programmata','prg'):''}${t.xf?tag('Extraforfait','xfi'):''}${t.presa?tag('Presa in carico','warm'):''}${s?tag(s[0],s[1]):''}</div>`:''}`:''}</div></div>`}).join('');
   let fs=parseFloat(getComputedStyle(C).fontSize);while(C.scrollHeight>C.clientHeight&&fs>9){fs-=.5;C.style.fontSize=fs+'px'}
   $('#leg').dataset.k=$('#leg').innerHTML;$('#leg').innerHTML='Posizione = luogo della prima attività non conclusa (il pallino sul filo è il punto esatto) · numero chiaro = giro completato';
-  clearTimeout(MAPT);MAPT=setTimeout(hideMap,MAP_MS)}
+  clearTimeout(MAPT);MAPT=setTimeout(()=>{hideMap();load()},MAP_MS)}
 function hideMap(){document.body.classList.remove('map');$('#sub').textContent='Programmazione di oggi';if($('#leg').dataset.k)$('#leg').innerHTML=$('#leg').dataset.k;fit()}
 
 function footer(){const g=DATA&&DATA.gen?new Date(DATA.gen):null;
@@ -241,7 +241,7 @@ function fit(){const W=$('#wrap'),B=$('#board'),root=document.documentElement;cl
 function tick(){const n=new Date();$('#clk').textContent=pad(n.getHours())+':'+pad(n.getMinutes());if($('#day').dataset.d!==today()){$('#day').dataset.d=today();render()}}
 addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(fit,300)});
 tick();setInterval(tick,10000);
-render();if(KEY_B64){load();setInterval(load,REFRESH_MS)}
+render();if(KEY_B64)load()
 setTimeout(()=>location.reload(),RELOAD_MS);
 </script>
 </body>
