@@ -156,10 +156,19 @@ async function edit(file,title){
 }
 function loadLib(){ if(window.PDFLib) return Promise.resolve(); return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=PDFLIB; s.onload=ok; s.onerror=()=>ko(new Error('Libreria PDF non disponibile: serve la rete')); document.head.appendChild(s); }); }
 // PDF con una pagina A4 per ogni immagine
+async function isPdf(b){ if(!b) return false; if(b.type==='application/pdf'||/\.pdf$/i.test(b.name||'')) return true;
+  try{ return new TextDecoder().decode(await b.slice(0,5).arrayBuffer())==='%PDF-'; }catch(_){ return false; } }
+// numero di pagine di un PDF (errore se il file non è un PDF leggibile)
+async function pdfPages(b){ await loadLib(); const d=await window.PDFLib.PDFDocument.load(new Uint8Array(await b.arrayBuffer()),{ignoreEncryption:true}); return d.getPageCount(); }
+// PDF con una pagina A4 per ogni immagine; i PDF scelti dal telefono/PC entrano con tutte le loro pagine.
+// Se c'è un solo PDF e nessuna foto, il file resta quello originale (non si rompono eventuali firme digitali)
 async function pdf(blobs,title){
+  if(blobs.length===1&&await isPdf(blobs[0])) return new Blob([blobs[0]],{type:'application/pdf'});
   await loadLib(); const L=window.PDFLib, doc=await L.PDFDocument.create();
-  doc.setTitle(title||'Documento'); doc.setProducer('PhotoSurvey'); doc.setCreator('PhotoSurvey');
-  for(const b of blobs){ const img=await doc.embedJpg(new Uint8Array(await b.arrayBuffer()));
+  doc.setTitle(title||'Documento'); doc.setProducer('myJournal'); doc.setCreator('myJournal');
+  for(const b of blobs){ const u8=new Uint8Array(await b.arrayBuffer());
+    if(await isPdf(b)){ const src=await L.PDFDocument.load(u8,{ignoreEncryption:true}); (await doc.copyPages(src,src.getPageIndices())).forEach(pg=>doc.addPage(pg)); continue; }
+    const img=await doc.embedJpg(u8);
     const land=img.width>img.height, pw=land?841.89:595.28, ph=land?595.28:841.89;
     doc.addPage([pw,ph]).drawImage(img,{x:0,y:0,width:pw,height:ph}); }
   return new Blob([await doc.save()],{type:'application/pdf'});
@@ -174,7 +183,7 @@ const ccss=`#mCam{position:fixed;inset:0;z-index:3100;background:#000;display:no
 #mCam video+.msg{position:absolute;left:0;right:0;bottom:8px;padding:8px 14px;background:rgba(0,0,0,.55)}
 #mCam .msg{color:#fff;font:15px system-ui,sans-serif;text-align:center;padding:20px;line-height:1.45}
 #mCam .cb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(16px + env(safe-area-inset-bottom))}
-#mCam .cb button{border:0;border-radius:12px;padding:12px 10px;font:600 14px system-ui,sans-serif;background:#eef0f3;color:#0d2a4a;min-width:84px}
+#mCam .cb button{border:0;border-radius:12px;padding:12px 8px;font:600 14px system-ui,sans-serif;background:#eef0f3;color:#0d2a4a;min-width:70px}
 #mCam .cb .shot{width:72px;height:72px;min-width:72px;border-radius:50%;background:#fff;border:5px solid #f2a900;padding:0}
 #mCam .cb .shot:disabled{opacity:.4}`;
 function camUi(){
@@ -183,11 +192,11 @@ function camUi(){
   const d=document.createElement('div'); d.id='mCam';
   d.innerHTML=`<div class="ch"><span id="cmT">Foto</span><button id="cmL" style="background:none;border:0;color:#fff;font-size:22px" hidden aria-label="Torcia">🔦</button></div>
   <div class="cv"><video id="cmV" playsinline muted autoplay></video><div class="msg" id="cmM" hidden></div></div>
-  <div class="cb"><button id="cmX">✕ Annulla</button><button class="shot" id="cmS" aria-label="Scatta"></button><button id="cmG">🖼️ Galleria</button></div>`;
+  <div class="cb"><button id="cmX">✕ Annulla</button><button class="shot" id="cmS" aria-label="Scatta"></button><button id="cmG">🖼️ Galleria</button><button id="cmP">📄 PDF</button></div>`;
   document.body.appendChild(d);
 }
-function pickFile(capture){ // da chiamare dentro un tocco dell'utente
-  return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; if(capture) i.setAttribute('capture','environment');
+function pickFile(capture,accept){ // da chiamare dentro un tocco dell'utente
+  return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept=accept||'image/*'; if(capture) i.setAttribute('capture','environment');
     i.style.display='none'; document.body.appendChild(i); i.onchange=()=>{ const f=i.files&&i.files[0]; i.remove(); res(f||null); }; i.click(); });
 }
 // Apre la fotocamera nella pagina; risolve con la foto (Blob/File) oppure null se annullato
@@ -207,6 +216,8 @@ async function shoot(title,onShot){
       V.style.opacity=.3; setTimeout(()=>V.style.opacity=1,120); };
     X.onclick=()=>done(onShot?n:null);
     G.onclick=async()=>{ const f=await pickFile(false); if(f) got(f); };
+    const P=document.getElementById('cmP'); P.hidden=!!onShot; // un PDF scelto torna com'è: niente ritaglio
+    P.onclick=async()=>{ const f=await pickFile(false,'application/pdf,.pdf'); if(f) done(f); };
     M.onclick=async e=>{ if(e.target&&e.target.id==='cmA'){ const f=await pickFile(true); if(f) got(f); } };
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ fail('Questo browser non permette di usare la fotocamera dentro l\'app.<br>Usa la fotocamera del telefono oppure 🖼️ Galleria.'); return; }
     try{ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}}); }
@@ -235,5 +246,5 @@ async function shoot(title,onShot){
     };
   });
 }
-window.Scan={edit,pdf,shoot};
+window.Scan={edit,pdf,shoot,isPdf,pdfPages};
 })();
