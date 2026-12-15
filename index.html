@@ -347,7 +347,11 @@ function presaInto(d,L){for(const e of L.filter(e=>e&&e.k==='presa'&&e.ref&&e.op
 /* ufficio: legge dal relay gli esiti arrivati (ultimi 40 giorni), li decifra e tiene il più recente per tappa */
 async function fetchEsiti(){const out={};try{const r=await fetch(RELAY_URL+'?app=myjournal&op=esiti&token='+encodeURIComponent(RELAY_TOKEN)+'&since='+(Date.now()-40*864e5),{cache:'no-store'});const j=await r.json();
     if(j&&j.ok)for(const x of j.list||[]){try{const e=await decJ(x.blob,S.key);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}}catch(e){}return Object.values(out)}
-function esitiInto(d,L){for(const e of L){const t=(((d.days||{})[e.data]||{})[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(x&&(!x.agg||x.agg<e.ts))Object.assign(x,{st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts})}}
+function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const D=(d.days||{})[e.data]||{};const t=(D[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(!x)continue;
+  const v={st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts};
+  if(!x.agg||x.agg<e.ts)Object.assign(x,v,{sqBy:''});
+  /* squadra: la stessa richiesta (stesso ref) assegnata nello stesso giorno ad altri operai prende lo stesso esito */
+  if(x.ref)for(const[op,O]of Object.entries(D))if(op!==e.op)for(const y of O.t||[])if(y.ref===x.ref&&(!y.agg||y.agg<e.ts))Object.assign(y,v,{sqBy:e.op})}}
 
 /* ---------- coda di invio (IndexedDB: sopravvive a chiusura dell'app e assenza di rete) ---------- */
 let qdb=null;const memQ=[];
