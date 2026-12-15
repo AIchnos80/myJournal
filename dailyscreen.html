@@ -197,9 +197,9 @@ const isOpen=t=>!t.chz&&!t.agg&&!['fatto','non_fatto'].includes(t.st);
 function showMap(){if(!window.L||!PANELS.length)return;
   const rows=PANELS.map(({g,col},i)=>{const nx=g.L.find(isOpen),t=nx||g.L[g.L.length-1];
     return{i:i+1,g,col,t,nx,pos:nx?g.L.indexOf(nx)+1:0,ll:t&&isFinite(+t.lat)&&isFinite(+t.lng)&&+t.lat?[+t.lat,+t.lng]:null}});
-  document.body.classList.add('map');$('#sub').textContent='Dove sono tecnici e squadre';clearInterval(scrollT);
+  document.body.classList.add('map');$('#sub').textContent='Dove sono tecnici e squadre';clearInterval(scrollT);$('#wrap').scrollTop=0;
   if(!LMAP){LMAP=L.map('lmap',{zoomControl:false,attributionControl:true,keyboard:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,touchZoom:false});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(LMAP);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LMAP);
     LLAY=L.layerGroup().addTo(LMAP)}
   LMAP.invalidateSize();LLAY.clearLayers();
   /* segnaposto numerati; quelli troppo vicini (stesso PV o stessa zona) vengono allargati a ventaglio, con un filo verso il punto vero */
