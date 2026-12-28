@@ -366,8 +366,9 @@ function qTx(mode,fn){return new Promise((ok,ko)=>{const t=qdb.transaction('q',m
 async function qAdd(it){if(qdb)return qTx('readwrite',s=>s.add(it));it.k=Date.now()+Math.random();memQ.push(it)}
 async function qAll(){if(qdb)return qTx('readonly',s=>s.getAll());return memQ.slice()}
 async function qDel(k){if(qdb)return qTx('readwrite',s=>s.delete(k));const i=memQ.findIndex(x=>x.k===k);if(i>=0)memQ.splice(i,1)}
-let sending=false;
-async function processQueue(){if(sending)return;sending=true;
+let sending=false,again=false;
+/* se arriva un nuovo invio mentre la coda sta già partendo (documenti subito dopo l'esito), si rifà un giro alla fine */
+async function processQueue(){if(sending){again=true;return}sending=true;again=false;let ko=false;
   try{for(const it of await qAll()){if(!navigator.onLine)break;
       if(it.kind==='esito'){const r=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',type:'esito',id:it.id,ts:it.ts,blob:it.blob,reg:it.reg||null})});
         const j=await r.json().catch(()=>({ok:false,error:'risposta non valida'}));
@@ -378,8 +379,8 @@ async function processQueue(){if(sending)return;sending=true;
       if(j.ok){await qDel(it.k);const s=SENT();for(const k of it.kinds||[])s[it.req+'|'+k]=Date.now();LS.set('mj_sent',JSON.stringify(s));toast(`✓ ${(it.kinds||[]).join(' e ')} della richiesta ${it.req} inviati all'archivio`,3500);if(DET)renderDet();else render()}
       else if(/non valid|non autorizzato/i.test(j.error||'')){await qDel(it.k);toast('Invio rifiutato: '+j.error,5000)}
       else throw new Error(j.error||'errore')}}
-  catch(e){toast(/relay non riceve/.test(e.message||'')?'Esito salvato sul telefono: partirà quando l\'ufficio avrà aggiornato il relay':'Invio in sospeso: riprovo appena c\'è rete',4000)}
-  finally{sending=false;updPending()}}
+  catch(e){ko=true;toast(/relay non riceve/.test(e.message||'')?'Esito salvato sul telefono: partirà quando l\'ufficio avrà aggiornato il relay':'Invio in sospeso: riprovo appena c\'è rete',4000)}
+  finally{sending=false;updPending();if(again&&!ko)processQueue()}}
 async function updPending(){const n=(await qAll()).length;const b=$('#btnQ');b.hidden=!n;b.textContent=`⏳ ${n} in coda`}
 $('#btnQ').onclick=()=>{toast('Riprovo l\'invio…');processQueue()};
 addEventListener('online',processQueue);document.addEventListener('visibilitychange',()=>{if(!document.hidden)processQueue()});
