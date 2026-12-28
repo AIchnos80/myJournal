@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c4161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="myJournal">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>myJournal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Stessa linea grafica del Programma Lavori (vista "Il mio giorno"): pietra chiara, nero, rosso Argelato */
+:root{color-scheme:light dark;
+--bg:light-dark(#ebe8e3,#141312);--panel:light-dark(#fff,#1f1d1b);--ink:light-dark(#1a1917,#efebe5);
+--mut:light-dark(#6a655e,#a49e95);--line:light-dark(#d6d1c9,#36322e);--red:light-dark(#c4161c,#f0555a);
+--redbg:light-dark(#fbe7e7,#3a1a1b);--amb:light-dark(#9a5a00,#f2a940);--ambbg:light-dark(#fff1da,#3a2a12);
+--ok:light-dark(#1d7139,#62c785);--okbg:light-dark(#e3f4e8,#15301f);--blu:light-dark(#1d4f91,#7fb0f0);--blubg:light-dark(#e4edf9,#172538);
+--prg:light-dark(#5b3f8c,#c3aef0);--prgbg:light-dark(#f1ecf9,#2a2238);--xf:light-dark(#e0a800,#e8c547);--xfbg:light-dark(#fff8d9,#352d10)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+.top{background:var(--red);color:#fff;padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.top b{font-size:18px}.top small{opacity:.85}.top .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
+.top button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;min-height:34px;font-size:14px}
+.top .sp{align-self:flex-start}.topName{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:700;color:#fff;margin-top:4px;text-wrap:balance}
+.band{padding:clamp(16px,2.5vw,32px) max(3vw,14px);max-width:1100px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}h2{font-size:19px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}.err{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0 0}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.dn{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:15px;min-height:42px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}.pri:hover{filter:brightness(1.08);border-color:var(--red)}
+.sm{min-height:32px;padding:2px 10px;font-size:14px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 0}label>input,label>select{margin-top:3px;color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--bg);color:var(--mut);white-space:nowrap}
+.tag.late{background:var(--red);color:#fff}.tag.hot{background:#e2571e;color:#fff}.tag.warm{background:var(--ambbg);color:var(--amb)}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.red{background:var(--redbg);color:var(--red)}.tag.prg{background:var(--prg);color:#fff}.tag.xf{background:var(--xf);color:light-dark(#3a2b00,#1f1a08)}.tag.blu{background:var(--blubg);color:var(--blu)}
+.alert{background:var(--ambbg);border-left:4px solid var(--amb);padding:8px 12px;border-radius:4px;font-size:14px;margin-bottom:12px}
+ol.stops{list-style:none;margin:0;padding:0}
+.stop{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 8px;border-bottom:1px dashed var(--line);font-size:16px;border-radius:6px}
+.stop:last-child{border-bottom:0}
+.stop .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
+.stop.fatto .n{background:var(--ok)}.stop.non_fatto .n{background:var(--red)}
+.stop.prog{background:var(--prgbg)}.stop.prog .n{outline:2px dashed var(--prg);outline-offset:2px}
+.stop.xf{background:var(--xfbg)}.stop.chz{background:var(--okbg)}
+.stop b.t{font-weight:600}.altpv{display:block;width:100%;text-align:left;margin:6px 0 2px;min-height:0;padding:7px 10px;font-size:14px;font-weight:600;white-space:normal;background:var(--ambbg,#fff1da);color:var(--amb,#9a5a00);border:1px solid currentColor;border-radius:6px}.stop .d{font-size:14px;margin:2px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sent{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+/* login */
+.login{max-width:420px;margin:6vh auto 0}
+.login .card{padding:22px}
+.lock{width:52px;height:52px;border-radius:12px;background:var(--red);display:grid;place-items:center;margin-bottom:12px}
+/* pannello Dettaglio intervento */
+#pDet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none}
+#pDet.open{display:block}
+#pDet .top{position:sticky;top:0;z-index:2;background:#0d2a4a}#pDet .top b{font-size:19px}
+#pDet .top button{background:rgba(255,255,255,.14);font-size:20px;min-width:48px}
+.rq{background:var(--panel);border:1px solid var(--line);border-left:5px solid #f2a900;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.rq .h{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px;flex-wrap:wrap}.rq .o{font-size:17px;margin:6px 0}
+.rq.prog{border-left-color:var(--prg)}.rq.xf{border-left-color:var(--xf)}
+.doc{margin-top:16px;border-radius:12px}.docs2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.docs2 button{min-height:54px;border-radius:12px;background:light-dark(#eef0f3,#2a2826);border-color:transparent;font-weight:600;font-size:16px;color:light-dark(#0d2a4a,var(--ink))}
+.doc h2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.thumbs div{position:relative;aspect-ratio:1/1.41;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .pdft{position:static;border:0;aspect-ratio:auto;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 6px 26px;text-align:center;color:#0d2a4a;background:#f6f3ee}
+.thumbs .pdft b{font-size:32px}.thumbs .pdft small{font-size:10px;line-height:1.25;word-break:break-word}
+.thumbs span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:0 6px;border-radius:8px}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:16px}
+.big{width:100%;min-height:52px;font-size:17px}
+#toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;z-index:4000;font-size:15px;max-width:calc(100vw - 24px);text-align:center}
+#toast[hidden]{display:none}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+/* icona Naviga e finestra Esito (come nel Programma Lavori) */
+.ico{min-width:42px;padding:6px 10px}.ico.on{background:light-dark(#0d2a4a,#e8e4dc);color:light-dark(#fff,#1a1816);border-color:transparent}.ico svg{width:20px;height:20px;display:block}
+.es{margin-top:6px}.es .mut{font-size:14px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:14px;z-index:60}
+#modal[hidden]{display:none}#mbox{background:var(--panel);border-radius:10px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+#mbox textarea{font:inherit;font-size:16px;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);margin-top:3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.mact{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+/* archivia: ricerca del PV, elenco richieste, scheda richiesta */
+.crumb{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.lst{list-style:none;margin:0;padding:0}.lst li{border-bottom:1px solid var(--line)}.lst li:last-child{border-bottom:0}
+.lst button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;justify-content:stretch;border:0;background:none;border-radius:6px;padding:11px 8px;white-space:normal;align-items:center}
+.lst button:hover{background:var(--bg)}.lst b{font-weight:600}.lst .r{text-align:right}.lst .d{font-size:14px}
+.lst .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.sect{font-size:15px;margin:18px 0 6px}
+.stop.one{grid-template-columns:minmax(0,1fr);padding:14px 10px}.stop.one b.t{font-size:18px}
+</style>
+</head>
+<body>
+<div class="top"><div><b>myJournal</b> <small>Argelato</small><div class="topName">Archivia</div><small id="topName" hidden></small></div><div class="sp"><button id="btnQ" hidden></button><button id="btnUser" class="ico" hidden aria-label="Non sei tu? Cambia utente" title="Non sei tu? Cambia utente" data-act="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div></div>
+<main id="view"><section class="band"><p class="mut">Caricamento…</p></section></main>
+
+<div id="pDet" role="dialog" aria-modal="true" aria-label="Dettaglio intervento">
+  <div class="top"><button id="bDetBack" aria-label="Indietro">←</button><div><b>📝 Dettagli Intervento</b></div></div>
+  <section class="band" id="detBody"></section>
+</div>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+/* myJournal · Archivia: dal punto vendita alla richiesta, senza sapere a chi è assegnata.
+   Pagina non collegata dall'app. Usa gli stessi dati cifrati, la stessa chiave salvata sul dispositivo (mj_key) e la stessa coda di invio di index.html:
+   se in index.html cambiano login, invio DUVRI/RDL o esito, riportare la modifica anche qui. */
+const MAILBOX='r.sanna@argelato.onmicrosoft.com';
+const PREFIX='MYJOURNAL';
+const RELAY_URL='https://script.google.com/macros/s/AKfycbwqGGHadFZPNN-jeQ8R32Y6LacN0mdiIVd1XIoJ917C4lNosUwyhKlM5LX1A5h-R203/exec';
+const RELAY_TOKEN='mj_mAnYNH4XrR3lmo8tV1K3_GLf';
+const SCAN_JS='./scan.js?v=7';
+const DATA_URL='data.enc.json';
+const ADMINS=['Raffaello Sanna','Claudio Sanna','Gianmarco Sanna','Fabrizio Lampis']; // possono aggiornare i dati e vedere tutti gli operai
+const KDF={salt:'bXlKb3VybmFsLUFyZ2VsYXRvLVNhcmRlZ25h',iter:250000}; // salt fisso: la chiave salvata sul telefono resta valida dopo ogni aggiornamento
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pISO=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pISO(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fDL=s=>{const d=pISO(s);return GGL[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()]};
+const fDT=s=>{if(!s)return'';const[a,b]=String(s).split('T');const[y,m,d]=a.split('-');return d+'/'+m+'/'+String(y).slice(2)+(b?' '+b.slice(0,5):'')};
+const nmk=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s']/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const titleCase=n=>String(n||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function toast(t,ms=2800){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,ms)}
+
+/* ---------- cifratura (stesso schema di PhotoSurvey: PBKDF2 → AES-GCM) ---------- */
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const b64e=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(KDF.salt),iterations:KDF.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+const gz=async(u8,dir)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(dir?new CompressionStream('gzip'):new DecompressionStream('gzip'))).arrayBuffer());
+async function decryptData(env,key){let pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(env.iv)},key,b64d(env.ct)));if(env.gz)pt=await gz(pt,false);return JSON.parse(new TextDecoder().decode(pt))}
+
+/* ---------- stato ---------- */
+const S={env:null,data:null,key:null,user:LS.get('mj_user')||'',v:'pv',k:'',ref:'',q:'',pin:'',live:''};
+const isAdmin=()=>ADMINS.map(nmk).includes(nmk(S.user));
+function matchOp(name){const k=nmk(name);if(!k||!S.data)return null;const w=k.split(' ');
+  return S.data.ops.find(o=>nmk(o.nome)===k)||S.data.ops.find(o=>{const v=nmk(o.nome).split(' ');return w.length>=2&&w.every(x=>v.includes(x))})||null}
+async function loadEnv(){try{const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);S.env=await r.json();return true}catch(e){return false}}
+async function unlockStored(){const k=LS.get('mj_key');if(!k||!S.env)return false;
+  try{const key=await crypto.subtle.importKey('raw',b64d(k),{name:'AES-GCM'},true,['encrypt','decrypt']);S.data=await decryptData(S.env,key);S.key=key;return true}catch(e){S.data=null;return false}}
+
+const opN=id=>(S.data.ops.find(o=>o.id===id)||{}).nome||'—';
+function scad(s){if(!s)return{c:'',l:''};const t=new Date(String(s).length===10?s+'T23:59':s);const h=(t-new Date())/36e5;
+  if(isNaN(h))return{c:'',l:String(s)};if(h<0)return{c:'late',l:'Scaduta '+fDT(s)};if(h<24)return{c:'hot',l:'Scade '+fDT(s)};if(h<72)return{c:'warm',l:'Scade '+fDT(s)};return{c:'',l:'Scade '+fDT(s)}}
+const tag=(t,c)=>`<span class="tag ${c||''}">${esc(t)}</span>`;
+function navUrl(t){if(t.lat!=null&&t.lng!=null){const ll=t.lat+','+t.lng,ua=navigator.userAgent;
+    if(/iPhone|iPad|iPod/.test(ua))return'maps://?daddr='+ll+'&dirflg=d';if(/Android/.test(ua))return'geo:'+ll+'?q='+ll+'('+encodeURIComponent('PV '+(t.pv||''))+')';
+    return'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'}
+  const q=t.ind||t.loc;return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):''}
+const telHref=n=>{let d=String(n||'').replace(/[^\d+]/g,'');if(!d)return'';if(!d.startsWith('+'))d='+39'+d;return'tel:'+d};
+const SENT=()=>{try{return JSON.parse(LS.get('mj_sent')||'{}')}catch(e){return{}}};
+const sentTag=(n,k)=>{const v=SENT()[n+'|'+k];if(!v)return'';const d=new Date(v);return tag(`${k} inviato ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`,'ok')};
+
+/* ---------- richieste: una voce per richiesta (ref), con tutte le tappe degli operai a cui è assegnata ---------- */
+const pvKey=t=>(t.fonte||'')+'|'+t.pv;
+const isReq=t=>!!(t&&t.ref&&t.num&&t.pv);
+function allReq(){const M=new Map();const D=S.data.days||{};
+  for(const d of Object.keys(D).sort())for(const[op,O]of Object.entries(D[d]))for(const t of O.t||[])if(isReq(t)){if(!M.has(t.ref))M.set(t.ref,[]);M.get(t.ref).push({t,d,op})}
+  const out=[];for(const[ref,E]of M)out.push({ref,E,...pickStop(E)});
+  for(const t of S.data.free||[])if(isReq(t)&&!M.has(t.ref))out.push({ref:t.ref,E:[],t,d:'',op:''});
+  return out}
+/* tappa su cui segnare l'esito: quella ancora da fare più recente fino a oggi, poi la prima futura; se sono tutte fatte, l'ultima */
+function pickStop(E){const p=S.pin&&E.find(e=>e.t.id===S.pin);if(p)return p;const T=today();const A=E.filter(e=>(e.t.st||'programmato')==='programmato'&&!e.t.chz);
+  const P=A.filter(e=>e.d<=T);return P.length?P.filter(e=>e.d===P[P.length-1].d)[0]:A[0]||E[E.length-1]}
+const isOpen=r=>!r.t.chz&&!/^(concluso|gestore)$/.test(exOf(esEff(r.t)));
+const chi=r=>[...new Set(r.E.filter(e=>e.d===r.d).map(e=>opN(e.op)))].join(', ');
+const reqOf=ref=>allReq().find(r=>r.ref===ref)||null;
+const mkOf=f=>f==='SB'?'Q8':f==='AM'?'ENILIVE':'Altro';
+const assTag=r=>r.op?tag(`${chi(r)} · ${fDT(r.d)}`,'blu'):tag('Non assegnata','red');
+function stTag(t){if(t.chz)return tag('Chiusa','ok');const k=exOf(esEff(t));return k?tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4]):''}
+
+/* ---------- viste ---------- */
+function render(){const v=$('#view');$('#btnUser').hidden=!S.data;const tn=$('#topName');tn.textContent=S.data?S.user:'';tn.hidden=!S.data;
+  if(!S.data){v.innerHTML=loginHTML();setTimeout(()=>$('#iNome')?.focus(),30);return}
+  v.innerHTML=S.v==='req'?reqHTML():S.v==='list'?listHTML():pvHTML();if(S.v==='pv')pvList()}
+function loginHTML(){const u=S.user.split(' ');
+  return`<section class="band login"><div class="card"><div class="lock" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <h1>Archivia</h1><p class="mut" style="margin:6px 0 0">Entra con il tuo nome, il cognome e la password che ti è stata comunicata. Il telefono se li ricorda: li inserisci solo la prima volta.</p>
+  <form id="fLogin" autocomplete="on">
+  <label>Nome<input id="iNome" name="given-name" autocomplete="given-name" autocapitalize="words" required value="${esc(u[0]||'')}"></label>
+  <label>Cognome<input id="iCogn" name="family-name" autocomplete="family-name" autocapitalize="words" required value="${esc(u.slice(1).join(' '))}"></label>
+  <label>Password<input id="iPw" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="lErr">${S.env?'':'Non riesco a scaricare il programma: controlla la connessione e riprova.'}</p>
+  <button class="pri big" id="bLogin">Entra</button></form></div></section>`}
+function footHTML(){const g=S.data.gen?new Date(S.data.gen):null;const p=g?`Programma aggiornato il ${pad(g.getDate())}/${pad(g.getMonth()+1)} alle ${pad(g.getHours())}:${pad(g.getMinutes())}`:'';
+  return`<p class="mut" style="margin-top:12px">${esc(p)}${S.live==='ko'?' · esiti più recenti non raggiungibili':''} · <a href="#" data-act="reload">ricarica</a></p>`}
+function pvHTML(){return`<section class="band"><label style="margin:0 0 12px">Punto vendita<input id="iQ" type="search" autocomplete="off" placeholder="Codice PV, comune o numero richiesta" value="${esc(S.q)}"></label><div class="card" id="pvBox" aria-live="polite"></div>${footHTML()}</section>`}
+function pvGroups(){const M=new Map();for(const r of allReq()){const k=pvKey(r.t);if(!M.has(k))M.set(k,{k,t:r.t,R:[]});M.get(k).R.push(r)}
+  return[...M.values()].sort((a,b)=>String(a.t.pv).localeCompare(String(b.t.pv),'it',{numeric:true}))}
+function pvList(){const box=$('#pvBox');if(!box)return;const w=nmq(S.q).split(' ').filter(Boolean);
+  const G=pvGroups().filter(g=>{const h=nmq([mkOf(g.t.fonte),g.t.pv,g.t.loc,g.t.ind,...g.R.map(r=>r.t.num)].join(' '));return w.every(x=>h.includes(x))});
+  box.innerHTML=G.length?`<ul class="lst">${G.map(g=>{const n=g.R.filter(isOpen).length,c=g.R.length-n;
+    return`<li><button data-act="pv" data-k="${esc(g.k)}"><span><b>${esc(mkOf(g.t.fonte)+' '+g.t.pv)}</b><br><span class="mut">${esc(locNoPv(g.t))}</span></span><span class="r"><b>${n}</b> <span class="mut">apert${n===1?'a':'e'}${c?`<br>${c} conclus${c===1?'a':'e'}`:''}</span></span></button></li>`}).join('')}</ul>`
+    :`<p class="mut" style="margin:0">Nessun punto vendita trovato per «${esc(S.q)}».</p>`}
+const nmq=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const back=l=>`<div class="crumb"><button data-act="back">‹ ${esc(l)}</button></div>`;
+function listHTML(){const R=allReq().filter(r=>pvKey(r.t)===S.k).sort((a,b)=>String(a.t.scad||'9').localeCompare(String(b.t.scad||'9')));
+  if(!R.length)return`<section class="band">${back('Punti vendita')}<p class="mut">Nessuna richiesta per questo punto vendita.</p>${footHTML()}</section>`;
+  const t=R[0].t,A=R.filter(isOpen),B=R.filter(r=>!isOpen(r));
+  const row=r=>{const s=scad(r.t.scad),TP=ttlParts(r.t);return`<li><button data-act="req" data-ref="${esc(r.ref)}"><span><b>${esc(r.t.num)}</b>${r.t.prog?' '+tag('Programmata','prg'):''}${r.t.xf?' '+tag('Extraforfait','xf'):''}<br><span class="d">${esc(r.t.descr||TP[1])}</span><span class="tags">${assTag(r)}${stTag(r.t)||(s.l?tag(s.l,s.c):'')}</span></span><span class="mut" aria-hidden="true">›</span></button></li>`};
+  return`<section class="band">${back('Punti vendita')}<h1>${esc(mkOf(t.fonte)+' '+t.pv)}</h1><p class="mut" style="margin:4px 0 0">${esc(locNoPv(t))}</p>
+  ${A.length?`<h2 class="sect">Richieste aperte (${A.length})</h2><div class="card"><ul class="lst">${A.map(row).join('')}</ul></div>`:''}
+  ${B.length?`<h2 class="sect">Concluse o chiuse (${B.length})</h2><div class="card"><ul class="lst">${B.map(row).join('')}</ul></div>`:''}${footHTML()}</section>`}
+/* scheda richiesta: come la tappa di "Il mio giorno", con gli stessi pulsanti */
+function reqHTML(){const r=reqOf(S.ref);if(!r)return`<section class="band">${back('Richieste del PV')}<p class="mut">La richiesta non è più nel programma pubblicato.</p></section>`;
+  const t=r.t,s=scad(t.scad),TP=ttlParts(t),nav=navUrl(t),q8=t.fonte==='SB',showD=q8||DOCSHOW.has(r.ref),E=esEff(t),k=exOf(E),st=E.stato,L=t.id?ESL()[t.id]:null;
+  const AL=allReq().filter(x=>x.ref!==r.ref&&pvKey(x.t)===pvKey(t)&&isOpen(x)),n=AL.filter(x=>!x.op).length;
+  return`<section class="band">${back('Richieste del PV '+t.pv)}<div class="card"><div class="stop one ${esc(st)} ${t.prog?'prog':''} ${t.xf?'xf':''} ${t.chz?'chz':''}"><div><b class="t">${esc(ttlHead(t,TP))}</b>${t.prog?' '+tag('Programmata','prg'):''}${t.xf?' '+tag('Extraforfait','xf'):''}
+    <div class="mut">${esc(locNoPv(t))}</div>${t.gest||t.tel?`<div class="mut">Gestore: ${esc(t.gest||'')}${t.tel?` · <a href="${esc(telHref(t.tel))}">${esc(t.tel)}</a>`:''}</div>`:''}
+    ${t.descr||TP[1]?`<div class="d">${esc(t.descr||TP[1])}</div>`:''}
+    <div class="mut">${r.op?`Assegnata a: ${esc(chi(r))} · ${esc(fDL(r.d))}`:'Non assegnata'}</div>
+    ${AL.length?`<button class="altpv" data-act="back">📍 Sul PV ${esc(t.pv)} ${AL.length===1?"c'è un'altra richiesta aperta":`ci sono altre ${AL.length} richieste aperte`}${n?` (${n} non assegnat${n>1?'e':'a'})`:''} · Vedi</button>`:''}
+    ${t.chz?tag('Chiusa','ok'):t.scad?tag(s.l,s.c):''}${k?`<div class="es">${tag(exLbl(k),(EX.find(x=>x[0]===k)||[])[4])} <span class="mut">${esc([E.oraI,E.oraF].filter(Boolean).join('–'))} ${esc(E.note||'')}</span></div>`:''}
+    <div class="sent">${L&&L.ts>=(t.agg||0)?tag(L.sent?'Esito inviato all\'ufficio':'Esito in invio…',L.sent?'ok':'warm'):''}${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>
+    <div class="acts">${nav?`<a class="btn ico" href="${esc(nav)}" ${nav.startsWith('http')?'target="_blank" rel="noopener"':''} aria-label="Naviga verso il PV" title="Naviga">${PIN}</a>`:''}${!q8?`<button class="ico${showD?' on':''}" data-act="docs" aria-pressed="${showD}" aria-label="${showD?'Nascondi':'Mostra'} DUVRI e RDL" title="${showD?'Nascondi':'Mostra'} DUVRI e RDL">${DOC}</button>`:''}${showD?`<button class="pri" data-act="det" data-k="DUVRI">+ DUVRI</button><button class="pri" data-act="det" data-k="RDL">+ RDL</button>`:''}<button class="pri" data-act="esito">Aggiorna stato intervento</button></div></div></div></div>${footHTML()}</section>`}
+
+/* ---------- login ---------- */
+document.addEventListener('submit',async e=>{if(e.target.id!=='fLogin')return;e.preventDefault();
+  const nome=titleCase($('#iNome').value+' '+$('#iCogn').value),pw=$('#iPw').value,err=$('#lErr'),b=$('#bLogin');
+  if(nome.split(' ').length<2){err.textContent='Scrivi nome e cognome';return}
+  if(!S.env&&!(await loadEnv())){err.textContent='Non riesco a scaricare il programma: controlla la connessione e riprova.';return}
+  b.disabled=true;b.innerHTML='<span class="spin"></span> Verifico…';err.textContent='';
+  try{const key=await deriveKey(pw);let data;try{data=await decryptData(S.env,key)}catch(x){throw new Error('Password non corretta')}
+    S.data=data;S.key=key;S.user=nome;const o=matchOp(nome);
+    if(!o&&!isAdmin()){S.data=null;S.key=null;throw new Error('Non risulti tra gli operai del programma: controlla come hai scritto nome e cognome, o chiedi all\'ufficio.')}
+    LS.set('mj_user',nome);LS.set('mj_op',o?o.id:'');LS.set('mj_key',b64e(await crypto.subtle.exportKey('raw',key)));
+    merge();render();processQueue();live()}
+  catch(x){err.textContent=x.message||String(x)}finally{if($('#bLogin')){$('#bLogin').disabled=false;$('#bLogin').textContent='Entra'}}});
+
+/* ---------- pannello Dettaglio intervento: Foto DUVRI / Foto RDL ---------- */
+let DET=null,SCAN={DUVRI:[],RDL:[]};
+const pdfName=(t,k)=>`${t.num} ${t.pv||'PV'} ${k}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
+function openDet(t,k){DET=t;scReset();renderDet();$('#pDet').classList.add('open');history.pushState({det:1},'');document.body.style.overflow='hidden';if(k)scPick(k)}
+function closeDet(){scReset();DET=null;$('#pDet').classList.remove('open');document.body.style.overflow=''}
+function scReset(){for(const k in SCAN)SCAN[k].forEach(p=>p.url&&URL.revokeObjectURL(p.url));SCAN={DUVRI:[],RDL:[]}}
+function renderDet(){const t=DET;if(!t)return;const s=scad(t.scad);const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';
+  const pages=['DUVRI','RDL'].flatMap(k=>SCAN[k].map((p,i)=>`<div>${p.pdf?`<div class="pdft" title="${esc(p.orig)}"><b>📄</b><small>${esc(pdfName(t,k))}</small><small>${p.pages} pag. · ${p.blob.size<1048576?Math.max(1,Math.round(p.blob.size/1024))+' KB':(p.blob.size/1048576).toFixed(1)+' MB'}</small></div>`:`<img src="${p.url}" alt="${k} pagina ${i+1}">`}<span>${k} ${i+1}</span><button data-act="scDel" data-k="${k}" data-i="${i}" aria-label="Elimina ${k} pagina ${i+1}">×</button></div>`)).join('');
+  const nD=SCAN.DUVRI.length,nR=SCAN.RDL.length;
+  const send=nD&&nR?'📤 Invia DUVRI e RDL':nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)';
+  $('#detBody').innerHTML=`<div class="rq ${t.prog?'prog':''} ${t.xf?'xf':''}"><div class="h"><span>${esc(t.num)}</span><span class="${s.c==='late'?'':''}">${t.scad?'⏱ '+esc(fDT(t.scad)):''}</span></div>
+    <div class="mut">${esc([t.pv?'PV '+t.pv:'',mk,t.ind||String(t.loc||'').replace(/^PV \S+ · /,'')].filter(Boolean).join(' · '))}</div>
+    ${t.descr?`<div class="o">${esc(t.descr)}</div>`:''}<div class="mut">${esc([!t.id?'Non assegnata':(st=>st==='programmato'?'Pianificata':st==='fatto'?'Fatta':'Non fatta')(esEff(t).stato),t.prog?'PROGRAMMATA':'SU CHIAMATA',mk].filter(Boolean).join(' · '))}</div>
+    ${s.c?`<div style="margin-top:6px">${tag(s.l,s.c)}</div>`:''}</div>
+    <div class="card doc"><h2 style="margin:0">📑 Documenti firmati per la chiusura</h2>
+    <div class="sent">${sentTag(t.num,'DUVRI')}${sentTag(t.num,'RDL')}</div>
+    <div class="docs2"><button data-act="scAdd" data-k="DUVRI">📷 ${nD?'DUVRI · pag. '+(nD+1):'+ DUVRI'}</button><button data-act="scAdd" data-k="RDL">📷 ${nR?'RDL · pag. '+(nR+1):'+ RDL'}</button></div>
+    ${pages?`<div class="thumbs">${pages}</div>`:''}
+    <button class="pri big" data-act="detEsito">Aggiorna stato intervento</button>${nD||nR?`<p class="mut" style="margin:6px 0 0">${esc(nD&&nR?'DUVRI e RDL partono':nD?'Il DUVRI parte (manca RDL)':'La RDL parte (manca DUVRI)')} dopo «Aggiorna»</p><button class="big" style="margin-top:10px" data-act="scSend" data-k="ALL">${send} senza cambiare lo stato</button>`:''}
+    <p class="mut" style="margin:10px 0 0">PDF «${esc(pdfName(t,'DUVRI'))}» / «${esc(pdfName(t,'RDL'))}» · oggetto mail «${esc(subjectOf(t))}»</p></div>`}
+const subjectOf=t=>`${PREFIX} ${t.pv||''} ${S.user} ${t.num}`.replace(/\s+/g,' ').trim();
+/* titolo tappa: in grassetto solo il numero richiesta (es. "AM 2684555775C0027"), il resto va sotto */
+function ttlHead(t,TP){const mk=t.fonte==='SB'?'Q8':t.fonte==='AM'?'ENILIVE':'';const pv=t.pv||(String(t.loc||'').match(/^PV (\S+) · /)||[])[1]||'';return t.num&&mk&&pv?`${mk} ${pv} | ${t.num}`:TP[0]}
+const locNoPv=t=>String(t.loc||'').replace(/^PV \S+ · /,'');
+function ttlParts(t){const x=t.tit||'';if(!t.num||!x.includes(t.num))return[x,''];const m=x.match(/^(.*?)\s+[–—-]\s+(.+)$/);return m&&m[1].includes(t.num)?[m[1],m[2]]:[x,'']}
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('modulo foto non disponibile: serve la rete'));document.head.appendChild(s)})}
+async function scPick(k){try{if(!window.Scan)await loadScript(SCAN_JS);const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`);if(!f)return;
+    /* PDF già pronto (dal telefono o dal PC): niente ritaglio, prende subito il nome «<num> <PV> <DUVRI|RDL>.pdf» e parte come le foto */
+    if(await Scan.isPdf(f)){let n;try{n=await Scan.pdfPages(f)}catch(_){toast('Questo file non è un PDF leggibile',4500);return}
+      if(f.size>18*1048576){toast('PDF troppo grande ('+(f.size/1048576).toFixed(1)+' MB): massimo 18 MB',5000);return}
+      const name=pdfName(DET,k);SCAN[k].push({pdf:true,pages:n,orig:f.name||'',blob:new File([f],name,{type:'application/pdf'})});renderDet();toast(`PDF acquisito come «${name}»`,3500);return}
+    const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`);if(b){SCAN[k].push({blob:b,url:URL.createObjectURL(b)});renderDet()}}
+  catch(err){toast('Fotocamera: '+(err&&err.message||err),5000)}}
+async function scSend(kind,btn){const t=DET;if(!t)return;const ks=(kind==='ALL'?['DUVRI','RDL']:[kind]).filter(k=>SCAN[k].length);if(!ks.length)return;
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span> Preparo il PDF…'}
+  try{if(!window.Scan)await loadScript(SCAN_JS);const files=[];
+    for(const k of ks){const name=pdfName(t,k);const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));files.push({name,b64:await b64(pdf),k})}
+    await qAdd({siteId:t.pv||'',name:S.user,req:t.num,subject:subjectOf(t),photos:files.map(({name,b64})=>({name,b64})),kinds:ks,ts:Date.now()});
+    for(const k of ks){SCAN[k].forEach(p=>p.url&&URL.revokeObjectURL(p.url));SCAN[k]=[]}
+    toast(`${ks.join(' e ')} in invio all'archivio`,3500);renderDet();updPending();processQueue()}
+  catch(err){toast('PDF non creato: '+(err.message||err),4500);renderDet()}}
+function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
+
+/* ---------- esito ---------- */
+const DOCSHOW=new Set();
+const DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
+const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const ES_CH={risolto:'Risolta',extra:'Serve extra',ripassare:'Da ripassare'};
+/* "Aggiorna stato intervento": 4 scelte; ognuna è salvata anche come stato/esito che il Programma Lavori già conosce */
+const EX=[['concluso','Conclusa positivamente','fatto','risolto','ok'],['riprendere','Da riprendere e concludere','non_fatto','ripassare','warm'],
+  ['squadra','Serve una squadra','non_fatto','ripassare','red'],['gestore','Risolta dal gestore','fatto','risolto','ok']];
+const exOf=E=>E.ex&&EX.find(x=>x[0]===E.ex)?E.ex:(E.stato==='fatto'?'concluso':E.stato==='non_fatto'?'riprendere':'');
+const exLbl=k=>(EX.find(x=>x[0]===k)||[])[1]||'';
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+/* testo dell'esito per il registro RDL_Update (Microsoft List) */
+const esLbl=E=>E.ex&&exLbl(E.ex)?exLbl(E.ex):E.stato==='programmato'?'Ancora da fare':(E.stato==='fatto'?'Fatto':'Non fatto')+(E.esito?' – '+({risolto:'Risolta, si può chiudere',extra:'Serve preventivo extra',ripassare:'Da ripassare'}[E.esito]||E.esito):'');
+const ESL=()=>{try{return JSON.parse(LS.get('mj_es')||'{}')}catch(e){return{}}};
+function esEff(t){const L=t.id?ESL()[t.id]:null;if(L&&(!t.agg||L.ts>t.agg))return{...L,local:1};return{stato:t.st||'programmato',esito:t.es||'',ex:t.ex||'',oraI:t.oraI||'',oraF:t.oraF||'',note:t.nota||''}}
+async function encJ(o,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o)));return JSON.stringify({iv:b64e(iv),ct:b64e(ct)})}
+async function decJ(s,key){const e=JSON.parse(s);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct))))}
+const selH=(l,n,o,v)=>`<label>${esc(l)}<select name="${n}">${o.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+let ESIT=null;
+/* l'esito va sulla tappa dell'operaio a cui la richiesta è assegnata (id, op e giorno della tappa).
+   Se non è assegnata si indica chi ha eseguito: parte una presa in carico a suo nome per oggi e subito dopo l'esito,
+   le stesse registrazioni che farebbe l'operaio, così il Programma Lavori le applica con le regole che ha già */
+function openEsito(r){if(!r)return;ESIT=r;const t=r.t,E=esEff(t);const me=matchOp(S.user);
+  $('#mbox').innerHTML=`<form id="fEsito"><h2>Esito intervento ${esc(t.tit)}</h2>
+  ${r.op?`<p class="mut" style="margin:0">Assegnata a ${esc(chi(r))} · ${esc(fDL(r.d))}</p>`:`<label>Eseguito da (la richiesta non è assegnata)<select name="op" required><option value="">— scegli —</option>${S.data.ops.map(o=>`<option value="${esc(o.id)}" ${me&&me.id===o.id?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></label>`}
+  ${selH('Com\'è andata','ex',EX.map(x=>[x[0],x[1]]),exOf(E)||'concluso')}
+  <label>Note per l'ufficio (materiale usato, cosa manca…)<textarea name="note" rows="3">${esc(E.note||'')}</textarea></label>
+  <p class="err" id="eErr"></p><div class="mact"><button type="button" data-act="mclose">Annulla</button><button class="pri" id="eOk">Aggiorna</button></div></form>`;
+  $('#modal').hidden=false;setTimeout(()=>$('#mbox select')?.focus(),30)}
+function closeModal(){$('#modal').hidden=true;ESIT=null}
+document.addEventListener('submit',async e=>{if(e.target.id!=='fEsito')return;e.preventDefault();const r=ESIT;if(!r)return;const v=Object.fromEntries(new FormData(e.target).entries());const b=$('#eOk');b.disabled=true;
+  try{if(!S.key)throw new Error('Rientra in myJournal');const X=EX.find(x=>x[0]===v.ex)||EX[0];let{t,d,op}=r;const ts=Date.now();let P=null;
+    if(!op){op=v.op;if(!op)throw new Error('Scegli chi ha eseguito l\'intervento');d=today();P={k:'presa',id:'presa:'+r.ref,ref:r.ref,num:String(t.num),op,data:d,user:S.user,ts:ts-1};t=presaStop(t,P)}
+    const E={id:t.id,ref:t.ref||'',op,data:d,tipo:t.tipo||'',ex:X[0],stato:X[2],esito:X[3],oraI:'',oraF:nowHM(),note:(v.note||'').trim(),user:S.user,ts};
+    const blob=await encJ(E,S.key),pblob=P?await encJ(P,S.key):null;
+    if(P){await qAdd({kind:'esito',id:P.id,ts:P.ts,blob:pblob,reg:null,req:String(t.num),subject:'',kinds:[]});const all=PRL();all[r.ref]={...P,it:r.t};LS.set('mj_presa',JSON.stringify(all))}
+    const all=ESL();all[t.id]={...E,sent:0};LS.set('mj_es',JSON.stringify(all));
+    const reg={num:String(t.num),pv:t.pv||'',utente:S.user,esito:esLbl(E),note:E.note,data:new Date(ts).toISOString()};
+    await qAdd({kind:'esito',id:t.id,ts,blob,reg,req:String(t.num),subject:'',kinds:[]});
+    merge();S.pin=t.id;if(DET){const n=reqOf(r.ref);if(n)DET=n.t}closeModal();render();
+    /* aperto dalla scheda documenti: dopo l'esito partono anche DUVRI e RDL */
+    if(DET&&(SCAN.DUVRI.length||SCAN.RDL.length)){toast('Esito salvato, preparo i documenti…',3000);updPending();processQueue();await scSend('ALL',null)}
+    else{toast('Esito salvato: lo invio all\'ufficio',3000);if(DET)renderDet();updPending();processQueue()}}
+  catch(x){$('#eErr')?$('#eErr').textContent=x.message||String(x):toast(x.message||String(x),4500);b.disabled=false}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+const PRL=()=>{try{return JSON.parse(LS.get('mj_presa')||'{}')}catch(e){return{}}};
+const presaStop=(it,e)=>({...it,id:'pref:'+e.ref+':'+e.op,ref:e.ref,st:'programmato',es:'',ex:'',oraI:'',oraF:'',nota:'',agg:0,chz:false,presa:1});
+/* ultima presa in carico già applicata dal Programma per quella richiesta */
+function mpOf(d,ref){let m=0;for(const x of d.free||[])if(x.ref===ref)m=Math.max(m,x.mp||0);for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(x.ref===ref)m=Math.max(m,x.mp||0);return m}
+function presaInto(d,L){for(const e of L.filter(e=>e&&e.k==='presa'&&e.ref&&e.op&&e.data).sort((a,b)=>a.ts-b.ts)){if(mpOf(d,e.ref)>=e.ts)continue;
+  let it=(d.free||[]).find(x=>x.ref===e.ref);if(!it)for(const D of Object.values(d.days||{}))for(const O of Object.values(D))for(const x of O.t||[])if(!it&&x.ref===e.ref)it=x;if(!it)continue;
+  d.free=(d.free||[]).filter(x=>x.ref!==e.ref);
+  for(const D of Object.values(d.days||{}))for(const[op,O]of Object.entries(D))if(op!==e.op)O.t=(O.t||[]).filter(x=>!(x.ref===e.ref&&(x.st||'programmato')==='programmato'));
+  const D=d.days[e.data]=d.days[e.data]||{};const O=D[e.op]=D[e.op]||{t:[]};if(!O.t.some(x=>x.ref===e.ref))O.t.push(presaStop(it,e))}}
+async function fetchEsiti(){const out={};try{const r=await fetch(RELAY_URL+'?app=myjournal&op=esiti&token='+encodeURIComponent(RELAY_TOKEN)+'&since='+(Date.now()-40*864e5),{cache:'no-store'});const j=await r.json();
+    if(j&&j.ok)for(const x of j.list||[]){try{const e=await decJ(x.blob,S.key);if(e&&e.id&&(!out[e.id]||out[e.id].ts<e.ts))out[e.id]=e}catch(err){}}}catch(e){return null}return Object.values(out)}
+function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const D=(d.days||{})[e.data]||{};const t=(D[e.op]||{}).t;const x=t&&t.find(y=>y.id===e.id);if(!x)continue;
+  const v={st:e.stato,es:e.esito,ex:e.ex||'',oraI:e.oraI,oraF:e.oraF,nota:e.note,agg:e.ts};
+  if(!x.agg||x.agg<e.ts)Object.assign(x,v,{sqBy:''});
+  /* squadra: la stessa richiesta (stesso ref) assegnata nello stesso giorno ad altri operai prende lo stesso esito */
+  if(x.ref)for(const[op,O]of Object.entries(D))if(op!==e.op)for(const y of O.t||[])if(y.ref===x.ref&&(!y.agg||y.agg<e.ts))Object.assign(y,v,{sqBy:e.op})}}
+/* sopra il programma pubblicato: esiti e prese in carico fatti da questo dispositivo e, appena arrivano, quelli di tutti dal relay */
+let RL=[];
+function merge(){if(!S.data)return;const L=[...RL,...Object.values(PRL()),...Object.values(ESL())];S.data.days=S.data.days||{};presaInto(S.data,L);esitiInto(S.data,L)}
+async function live(){if(!S.key)return;const L=await fetchEsiti();S.live=L?'ok':'ko';if(L)RL=L;if(!S.data)return;merge();
+  if(S.v==='pv'){pvList();return}if(!DET&&$('#modal').hidden)render()}
+
+/* ---------- coda di invio (IndexedDB: sopravvive a chiusura dell'app e assenza di rete) ---------- */
+let qdb=null;const memQ=[];
+function openDb(){return new Promise(ok=>{try{const r=indexedDB.open('myjournal',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'k',autoIncrement:true});r.onsuccess=()=>{qdb=r.result;ok()};r.onerror=()=>ok()}catch(e){ok()}})}
+function qTx(mode,fn){return new Promise((ok,ko)=>{const t=qdb.transaction('q',mode);const r=fn(t.objectStore('q'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})}
+async function qAdd(it){if(qdb)return qTx('readwrite',s=>s.add(it));it.k=Date.now()+Math.random();memQ.push(it)}
+async function qAll(){if(qdb)return qTx('readonly',s=>s.getAll());return memQ.slice()}
+async function qDel(k){if(qdb)return qTx('readwrite',s=>s.delete(k));const i=memQ.findIndex(x=>x.k===k);if(i>=0)memQ.splice(i,1)}
+let sending=false,again=false;
+/* se arriva un nuovo invio mentre la coda sta già partendo (documenti subito dopo l'esito), si rifà un giro alla fine */
+async function processQueue(){if(sending){again=true;return}sending=true;again=false;let ko=false;
+  try{for(const it of await qAll()){if(!navigator.onLine)break;
+      if(it.kind==='esito'){const r=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',type:'esito',id:it.id,ts:it.ts,blob:it.blob,reg:it.reg||null})});
+        const j=await r.json().catch(()=>({ok:false,error:'risposta non valida'}));
+        if(j.ok&&j.esito){await qDel(it.k);const all=ESL();if(all[it.id]&&all[it.id].ts===it.ts){all[it.id].sent=Date.now();LS.set('mj_es',JSON.stringify(all))}toast('✓ Esito inviato all\'ufficio',3000);if(!DET)render();continue}
+        throw new Error(j.ok?'il relay non riceve ancora gli esiti':(j.error||'errore'))}
+      const res=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:RELAY_TOKEN,app:'myjournal',prefix:PREFIX,subject:it.subject,req:it.req,siteId:it.siteId,name:it.name,photos:it.photos,ts:it.ts,kinds:it.kinds||[]})});
+      const j=await res.json().catch(()=>({ok:false,error:'risposta non valida'}));
+      if(j.ok){await qDel(it.k);const s=SENT();for(const k of it.kinds||[])s[it.req+'|'+k]=Date.now();LS.set('mj_sent',JSON.stringify(s));toast(`✓ ${(it.kinds||[]).join(' e ')} della richiesta ${it.req} inviati all'archivio`,3500);if(DET)renderDet();else render()}
+      else if(/non valid|non autorizzato/i.test(j.error||'')){await qDel(it.k);toast('Invio rifiutato: '+j.error,5000)}
+      else throw new Error(j.error||'errore')}}
+  catch(e){ko=true;toast(/relay non riceve/.test(e.message||'')?'Esito salvato sul telefono: partirà quando l\'ufficio avrà aggiornato il relay':'Invio in sospeso: riprovo appena c\'è rete',4000)}
+  finally{sending=false;updPending();if(again&&!ko)processQueue()}}
+async function updPending(){const n=(await qAll()).length;const b=$('#btnQ');b.hidden=!n;b.textContent=`⏳ ${n} in coda`}
+$('#btnQ').onclick=()=>{toast('Riprovo l\'invio…');processQueue()};
+addEventListener('online',processQueue);document.addEventListener('visibilitychange',()=>{if(!document.hidden)processQueue()});
+
+/* ---------- eventi e navigazione (il tasto Indietro del telefono torna al passo prima) ---------- */
+function go(v,x){Object.assign(S,{v,pin:''},x);history.pushState({v,k:S.k,ref:S.ref},'');render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  switch(b.dataset.act){
+  case'pv':go('list',{k:b.dataset.k,ref:''});break;case'req':go('req',{ref:b.dataset.ref});break;case'back':history.back();break;
+  case'docs':DOCSHOW.has(S.ref)?DOCSHOW.delete(S.ref):DOCSHOW.add(S.ref);render();break;
+  case'logout':LS.set('mj_key',null);LS.set('mj_op',null);S.data=null;S.key=null;render();break;
+  case'reload':e.preventDefault();refresh();break;
+  case'det':{const r=reqOf(S.ref);if(r)openDet(r.t,b.dataset.k);break}
+  case'esito':case'detEsito':openEsito(reqOf(S.ref));break;case'mclose':closeModal();break;
+  case'scAdd':scPick(b.dataset.k);break;
+  case'scDel':{const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0];if(p&&p.url)URL.revokeObjectURL(p.url);renderDet();break}
+  case'scSend':scSend(b.dataset.k,b);break}});
+document.addEventListener('input',e=>{if(e.target.id==='iQ'){S.q=e.target.value;pvList()}});
+$('#bDetBack').onclick=()=>history.back();
+addEventListener('popstate',e=>{if(!$('#modal').hidden)closeModal();const s=e.state||{};if($('#pDet').classList.contains('open'))closeDet();if(s.det){history.back();return}
+  if(s.v!==S.v||(s.ref||'')!==S.ref)S.pin='';S.v=s.v||'pv';S.k=s.k||'';S.ref=s.ref||'';render()});
+async function refresh(){const ok=await loadEnv();if(ok&&S.key){try{S.data=await decryptData(S.env,S.key)}catch(e){S.data=null;LS.set('mj_key',null);toast('La password è cambiata: rientra',4000)}}
+  merge();toast(ok?'Programma ricaricato':'Nessuna rete: resta il programma già scaricato');render();live()}
+
+/* ---------- avvio ---------- */
+(async()=>{if(!window.crypto||!crypto.subtle){$('#view').innerHTML='<section class="band"><p>Questo browser è troppo vecchio: aggiornalo per usare myJournal.</p></section>';return}
+  history.replaceState({v:'pv'},'');await loadEnv();await unlockStored();merge();render();openDb().then(()=>{updPending();processQueue()});live()})();
+</script>
+</body>
+</html>
