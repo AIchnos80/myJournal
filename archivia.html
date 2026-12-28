@@ -352,7 +352,9 @@ function esitiInto(d,L){for(const e of L){if(e.k==='presa')continue;const D=(d.d
   if(x.ref)for(const[op,O]of Object.entries(D))if(op!==e.op)for(const y of O.t||[])if(y.ref===x.ref&&(!y.agg||y.agg<e.ts))Object.assign(y,v,{sqBy:e.op})}}
 /* sopra il programma pubblicato: esiti e prese in carico fatti da questo dispositivo e, appena arrivano, quelli di tutti dal relay */
 let RL=[];
-function merge(){if(!S.data)return;const L=[...RL,...Object.values(PRL()),...Object.values(ESL())];S.data.days=S.data.days||{};presaInto(S.data,L);esitiInto(S.data,L)}
+/* richieste fuori dal periodo pubblicato (campo old, solo per questa pagina): tornano nelle giornate a cui erano assegnate */
+function foldOld(D){for(const{d,op,...t}of D.old||[]){if(!d){(D.free=D.free||[]).push(t);continue}const G=D.days[d]=D.days[d]||{};const O=G[op]=G[op]||{t:[]};if(!O.t.some(x=>x.id===t.id))O.t.push(t)}delete D.old}
+function merge(){if(!S.data)return;const L=[...RL,...Object.values(PRL()),...Object.values(ESL())];S.data.days=S.data.days||{};foldOld(S.data);presaInto(S.data,L);esitiInto(S.data,L)}
 async function live(){if(!S.key)return;const L=await fetchEsiti();S.live=L?'ok':'ko';if(L)RL=L;if(!S.data)return;merge();
   if(S.v==='pv'){pvList();return}if(!DET&&$('#modal').hidden)render()}
 
