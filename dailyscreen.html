@@ -82,6 +82,7 @@ body.meteo #mh{display:block}
 .mw .h>div{display:grid;grid-template-columns:2.7em auto;align-items:center;justify-content:center;column-gap:.25em;border-radius:7px;padding:.15em 0;border:2px solid transparent;background:var(--bg)}.mw .h>div.on{border-color:var(--c)}
 .mw .h img{width:2.7em;height:2.7em;display:block;grid-row:1/4}.mw .h b{font-size:1.15em}.mw .h u{display:block;text-decoration:none;color:#0f4c8a;font-weight:600;font-size:.88em;min-height:1.2em}
 .foot a{color:inherit}
+#mus{font:inherit;color:inherit;background:none;border:0;padding:0;white-space:nowrap;cursor:inherit}#mus.on{color:var(--ok);font-weight:600}#mus.ask{color:var(--red);font-weight:600}
 .foot i{font-style:normal}.foot .warn{color:var(--red);font-weight:600}
 </style>
 </head>
@@ -89,7 +90,7 @@ body.meteo #mh{display:block}
 <div class="top"><div class="brand"><b>myJournal</b><small>Argelato</small></div><div class="day" id="day"></div>
   <div class="clk"><b id="clk">--:--</b><span id="sub">Programmazione di oggi</span></div></div>
 <div id="wrap"><div id="board"></div><div id="mapv"><div id="mapl"><div id="lmap"></div><div id="mh"></div></div><div id="mcards"></div></div></div>
-<div class="foot"><span id="upd"></span><span id="leg"><i style="color:var(--ink)">●</i> da fare · <i style="color:var(--ok)">●</i> conclusa · <i style="color:var(--red)">●</i> da riprendere / serve squadra</span></div>
+<div class="foot"><span id="upd"></span><button id="mus" type="button"></button><span id="leg"><i style="color:var(--ink)">●</i> da fare · <i style="color:var(--ok)">●</i> conclusa · <i style="color:var(--red)">●</i> da riprendere / serve squadra</span></div>
 <script>
 /* stessi dati di myJournal: data.enc.json (AES-GCM, chiave PBKDF2 della password comune) + esiti in diretta dal relay */
 const DATA_URL='data.enc.json';
@@ -309,6 +310,23 @@ function fit(){const W=$('#wrap'),B=$('#board'),root=document.documentElement;cl
 
 function tick(){const n=new Date();$('#clk').textContent=pad(n.getHours())+':'+pad(n.getMinutes());if($('#day').dataset.d!==today()){$('#day').dataset.d=today();render()}}
 addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(fit,300)});
+/* ---------- musica di sottofondo ----------
+   Spenta finché non la si accende: OK/Invio, tasto M o clic passano a radio 1, radio 2, spenta. La scelta resta salvata sul dispositivo.
+   I browser non fanno partire l'audio senza un primo tasto: se succede, la scritta in basso lo chiede. */
+const RADIO=[['FluxFM Chillout','https://streams.fluxfm.de/Chillout/mp3-128/streams.fluxfm.de/'],['Radio Paradise Mellow','https://stream.radioparadise.com/mellow-128']];
+const MUS_VOL=.35;let MUS=null,MUSN=+(LS.get('mj_tv_musica')||0),MUST=null,MUSASK=false;
+function musTxt(s,c){const b=$('#mus');b.textContent='♪ '+s;b.className=c||''}
+function musStop(){clearTimeout(MUST);if(MUS){MUS.onerror=MUS.onended=MUS.onplaying=MUS.ontimeupdate=null;MUS.pause();MUS.removeAttribute('src');MUS.load();MUS=null}}
+function musPlay(){musStop();MUSASK=false;const r=RADIO[MUSN-1];if(!r){musTxt('Musica: OK per accendere');return}
+  musTxt(r[0]+' · collegamento…');const a=MUS=new Audio(r[1]);a.volume=MUS_VOL;
+  const again=()=>{if(MUS!==a)return;musTxt(r[0]+' · riprovo tra poco');clearTimeout(MUST);MUST=setTimeout(musPlay,20000)};
+  const watch=()=>{clearTimeout(MUST);MUST=setTimeout(again,30000)};/* nessun suono per 30 s = ricollega */
+  a.onerror=a.onended=again;a.onplaying=()=>musTxt(r[0],'on');a.ontimeupdate=watch;watch();
+  a.play().catch(e=>{if(MUS===a&&e.name==='NotAllowedError'){musStop();MUSASK=true;musTxt('Premi OK per la musica','ask')}})}
+function musNext(){if(!MUSASK){MUSN=(MUSN+1)%(RADIO.length+1);LS.set('mj_tv_musica',String(MUSN))}musPlay()}
+$('#mus').addEventListener('click',e=>{e.currentTarget.blur();musNext()});
+addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key==='m'||e.key==='M')){e.preventDefault();musNext()}});
+musPlay();
 tick();setInterval(tick,10000);
 render();if(KEY_B64)load()
 setTimeout(()=>location.reload(),RELOAD_MS);
